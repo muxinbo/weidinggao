@@ -1,0 +1,161 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background-color: #f4efe4;
+  background-image:
+    radial-gradient(1200px 600px at 12% -10%, rgba(255, 255, 255, 0.55), transparent 60%),
+    radial-gradient(900px 500px at 100% 0%, rgba(199, 70, 45, 0.06), transparent 55%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.045'/%3E%3C/svg%3E");
+  color: #171512;
+  font-family: 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: rgba(199, 70, 45, 0.18);
+}
+
+h1,
+h2,
+h3,
+.serif {
+  font-family: 'Songti SC', 'STSong', 'Noto Serif SC', SimSun, serif;
+  letter-spacing: -0.01em;
+}
+
+.mono {
+  font-family: 'JetBrains Mono', 'SFMono-Regular', Consolas, monospace;
+}
+
+.ruled {
+  background-image: linear-gradient(rgba(23, 21, 18, 0.055) 1px, transparent 1px);
+  background-size: 100% 30px;
+}
+
+.paper-grain {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E");
+}
+
+@layer components {
+  .card-paper {
+    @apply border border-ink/15 bg-[#F8F4EA] shadow-paper;
+  }
+
+  .card-paper-sm {
+    @apply border border-ink/15 bg-[#F8F4EA] shadow-paper-sm;
+  }
+
+  .stamp {
+    @apply inline-flex items-center gap-1 border-2 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.18em];
+    transform: rotate(-4deg);
+  }
+
+  .stamp-red {
+    @apply stamp border-red text-red;
+  }
+
+  .stamp-blue {
+    @apply stamp border-blue text-blue;
+  }
+
+  .stamp-moss {
+    @apply stamp border-moss text-moss;
+  }
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 border px-4 py-2 text-sm font-medium transition duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-red/40 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .btn-ink {
+    @apply btn border-ink bg-ink text-paper hover:-translate-y-px hover:bg-[#2a2620];
+  }
+
+  .btn-red {
+    @apply btn border-red bg-red text-paper hover:-translate-y-px hover:bg-[#b03c25];
+  }
+
+  .btn-ghost {
+    @apply btn border-ink/25 bg-transparent text-ink hover:-translate-y-px hover:bg-ink/5;
+  }
+
+  .btn-quiet {
+    @apply btn border-transparent bg-transparent px-2 py-1 text-ink-soft hover:bg-ink/5;
+  }
+
+  .chip {
+    @apply inline-flex items-center gap-1 border border-ink/20 bg-paper/60 px-2 py-0.5 text-[11px] text-ink-soft;
+  }
+
+  .margin-note {
+    @apply border-l-2 border-red/50 pl-3 text-sm leading-relaxed text-ink-soft;
+  }
+
+  .ink-underline {
+    background-image: linear-gradient(transparent 64%, rgba(199, 70, 45, 0.28) 64%);
+    background-repeat: no-repeat;
+  }
+
+  .footnote {
+    @apply align-super text-[10px] font-semibold text-red;
+  }
+
+  .hairline {
+    @apply border-t border-ink/15;
+  }
+
+  .label-xs {
+    @apply text-[10px] font-semibold uppercase tracking-[0.18em] text-ink-faint;
+  }
+}
+
+@layer utilities {
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .text-balance {
+    text-wrap: balance;
+  }
+  .writing-vertical {
+    writing-mode: vertical-rl;
+  }
+}
+
+/* custom scrollbar */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(23, 21, 18, 0.25) transparent;
+}
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+*::-webkit-scrollbar-thumb {
+  background: rgba(23, 21, 18, 0.22);
+  border-radius: 999px;
+}
+
+@media print {
+  body {
+    background: white;
+  }
+  .no-print {
+    display: none !important;
+  }
+}

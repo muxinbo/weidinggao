@@ -1,0 +1,29 @@
+from pydantic import BaseModel, Field
+
+
+class Profile(BaseModel):
+    name: str = Field(default="林知远")
+    school: str = Field(default="某 211 高校")
+    major: str = Field(default="材料科学与工程")
+    year: str = Field(default="大二")
+    gpa: str = Field(default="3.6 / 4.0")
+    city: str = Field(default="有互联网产业的一线城市")
+    summary: str = Field(default="")
+    values: dict[str, float] | None = None
+
+
+class CreateDecision(BaseModel):
+    profile: Profile | None = None
+
+
+class OptionRequest(BaseModel):
+    option_id: str
+
+
+class ExperimentComplete(BaseModel):
+    result: str
+    note: str = ""
+
+
+class ChooseRequest(BaseModel):
+    option_id: str

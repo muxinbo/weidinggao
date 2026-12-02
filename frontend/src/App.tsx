@@ -1,0 +1,451 @@
+import { useEffect, useRef, useState } from 'react'
+import { motion } from 'framer-motion'
+import { BookOpen, FlaskConical, GitBranch, RefreshCw, ScrollText } from 'lucide-react'
+import { api } from './api'
+import type { Decision, FailureResponse, Meta, Profile, TheaterResponse } from './types'
+import { cn, downloadText } from './lib'
+import Landing from './components/Landing'
+import Intake from './components/Intake'
+import Cockpit from './components/Cockpit'
+import Theater from './components/Theater'
+import Failure from './components/Failure'
+import Experiments from './components/Experiments'
+import Journal from './components/Journal'
+import Method from './components/Method'
+
+type View = 'landing' | 'intake' | 'cockpit' | 'theater' | 'failure' | 'experiments' | 'journal'
+
+const TITLES: Record<View, string> = {
+  landing: '未定稿',
+  intake: '排练前',
+  cockpit: '决策驾驶舱',
+  theater: '平行剧场',
+  failure: '退路分支',
+  experiments: '实验场',
+  journal: '决策日志',
+}
+
+const STORAGE_KEY = 'draft_decision_id'
+
+export default function App() {
+  const [meta, setMeta] = useState<Meta | null>(null)
+  const [decision, setDecision] = useState<Decision | null>(null)
+  const [view, setView] = useState<View>('landing')
+  const [selected, setSelected] = useState<string | null>(null)
+  const [theater, setTheater] = useState<TheaterResponse | null>(null)
+  const [failure, setFailure] = useState<FailureResponse | null>(null)
+  const [experimentsOption, setExperimentsOption] = useState<string | undefined>(undefined)
+  const [loading, setLoading] = useState(true)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [toast, setToast] = useState<string | null>(null)
+  const [methodOpen, setMethodOpen] = useState(false)
+  const bootstrapped = useRef(false)
+
+  useEffect(() => {
+    if (bootstrapped.current) return
+    bootstrapped.current = true
+    ;(async () => {
+      try {
+        const m = await api.meta()
+        setMeta(m)
+        const params = new URLSearchParams(window.location.search)
+        if (params.get('demo') === '1') {
+          const d = await api.demo()
+          setDecision(d)
+          setSelected(d.scenario.options[0].id)
+          setView('cockpit')
+          localStorage.setItem(STORAGE_KEY, d.id)
+        } else {
+          const saved = localStorage.getItem(STORAGE_KEY)
+          if (saved) {
+            try {
+              const d = await api.getDecision(saved)
+              setDecision(d)
+              setSelected(d.scenario.options[0].id)
+              setView('cockpit')
+            } catch {
+              localStorage.removeItem(STORAGE_KEY)
+            }
+          }
+        }
+      } catch (e) {
+        setError(e instanceof Error ? e.message : '加载失败')
+      } finally {
+        setLoading(false)
+      }
+    })()
+  }, [])
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'auto' })
+  }, [view])
+
+  useEffect(() => {
+    if (!toast) return
+    const t = window.setTimeout(() => setToast(null), 2600)
+    return () => window.clearTimeout(t)
+  }, [toast])
+
+  const flash = (message: string) => setToast(message)
+
+  const startIntake = () => {
+    setError(null)
+    setView('intake')
+  }
+
+  const startDemo = async () => {
+    setBusy(true)
+    setError(null)
+    try {
+      const d = await api.demo()
+      setDecision(d)
+      setSelected(d.scenario.options[0].id)
+      setView('cockpit')
+      localStorage.setItem(STORAGE_KEY, d.id)
+      flash('已载入示例决策稿')
+    } catch (e) {
+      setError(e instanceof Error ? e.message : '加载示例失败')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const createDecision = async (profile: Profile) => {
+    setBusy(true)
+    setError(null)
+    try {
+      const d = await api.createDecision(profile)
+      setDecision(d)
+      setSelected(d.scenario.options[0].id)
+      setView('cockpit')
+      localStorage.setItem(STORAGE_KEY, d.id)
+      flash('决策稿 v0.1 已建立')
+    } catch (e) {
+      setError(e instanceof Error ? e.message : '创建失败')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const openTheater = async (optionId: string) => {
+    if (!decision) return
+    setBusy(true)
+    setError(null)
+    try {
+      const data = await api.theater(decision.id, optionId)
+      setTheater(data)
+      setView('theater')
+    } catch (e) {
+      setError(e instanceof Error ? e.message : '打开剧场失败')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const openFailure = async (optionId: string) => {
+    if (!decision) return
+    setBusy(true)
+    setError(null)
+    try {
+      const data = await api.failure(decision.id, optionId)
+      setFailure(data)
+      setView('failure')
+    } catch (e) {
+      setError(e instanceof Error ? e.message : '打开退路失败')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const openExperiments = (optionId?: string) => {
+    setExperimentsOption(optionId ?? selected ?? undefined)
+    setView('experiments')
+  }
+
+  const completeExperiment = async (expId: string, result: string, note: string) => {
+    if (!decision) return
+    setBusy(true)
+    setError(null)
+    try {
+      const d = await api.completeExperiment(decision.id, expId, result, note)
+      setDecision(d)
+      flash(`实验已记录 · 决策稿更新到 ${d.version}`)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : '记录实验失败')
+      throw e
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const choose = async (optionId: string) => {
+    if (!decision) return
+    setBusy(true)
+    setError(null)
+    try {
+      const d = await api.choose(decision.id, optionId)
+      setDecision(d)
+      setSelected(optionId)
+      flash(`已落笔 · ${d.version}`)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : '保存选择失败')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const exportDraft = async () => {
+    if (!decision) return
+    try {
+      const md = await api.exportMarkdown(decision.id)
+      downloadText(`未定稿_${decision.scenario.id}_${decision.version}.md`, md)
+      flash('决策稿已导出')
+    } catch (e) {
+      setError(e instanceof Error ? e.message : '导出失败')
+    }
+  }
+
+  const restart = () => {
+    if (decision && !window.confirm('重新开始会离开当前决策稿（已保存在服务器，可稍后找回）。继续吗？')) return
+    setDecision(null)
+    setTheater(null)
+    setFailure(null)
+    setSelected(null)
+    setView('landing')
+    localStorage.removeItem(STORAGE_KEY)
+  }
+
+  const navigate = (v: View) => {
+    if (!decision) return
+    if (v === 'experiments') return openExperiments(selected ?? undefined)
+    if (v === 'theater') return openTheater(selected ?? decision.scenario.options[0].id)
+    setView(v)
+  }
+
+  if (loading) {
+    return (
+      <div className="grid min-h-screen place-items-center">
+        <div className="text-center">
+          <div className="serif text-2xl">未定稿</div>
+          <div className="mt-2 text-xs text-ink-faint">正在铺开稿纸…</div>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="min-h-screen">
+      <header className="no-print sticky top-0 z-30 border-b border-ink/15 bg-paper/85 backdrop-blur">
+        <div className="mx-auto flex max-w-7xl items-center gap-3 px-5 py-3 sm:px-8">
+          <button
+            onClick={() => (decision ? setView('cockpit') : setView('landing'))}
+            className="flex shrink-0 items-baseline gap-1.5 whitespace-nowrap"
+          >
+            <span className="serif text-xl font-semibold tracking-tight">未定稿</span>
+            <span className="h-1.5 w-1.5 rounded-full bg-red" />
+          </button>
+          <span className="hidden text-[10px] uppercase tracking-[0.2em] text-ink-faint sm:inline">DRAFT</span>
+
+          {decision && (
+            <nav className="no-scrollbar ml-auto hidden items-center gap-1 md:flex">
+              <NavButton active={view === 'cockpit' || view === 'failure'} onClick={() => setView('cockpit')} icon={GitBranch}>
+                驾驶舱
+              </NavButton>
+              <NavButton active={view === 'theater'} onClick={() => navigate('theater')} icon={BookOpen}>
+                剧场
+              </NavButton>
+              <NavButton active={view === 'experiments'} onClick={() => navigate('experiments')} icon={FlaskConical}>
+                实验场
+              </NavButton>
+              <NavButton active={view === 'journal'} onClick={() => setView('journal')} icon={ScrollText}>
+                日志
+              </NavButton>
+            </nav>
+          )}
+
+          <div className="ml-auto flex items-center gap-2">
+            {decision ? (
+              <>
+                <span className="hidden font-mono text-[10px] text-ink-faint sm:inline">{decision.version}</span>
+                <button onClick={restart} className="btn-quiet text-xs">
+                  <RefreshCw className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">重新开始</span>
+                </button>
+              </>
+            ) : (
+              <>
+                <button onClick={startDemo} disabled={busy} className="btn-quiet text-xs">
+                  看示例
+                </button>
+                <button onClick={startIntake} className="btn-ink text-xs">
+                  开始排练
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+
+        {decision && (
+          <div className="grid grid-cols-4 gap-1 border-t border-ink/10 px-3 pb-2 pt-1 md:hidden">
+            <MobileNavButton
+              active={view === 'cockpit' || view === 'failure'}
+              onClick={() => setView('cockpit')}
+              icon={GitBranch}
+            >
+              驾驶舱
+            </MobileNavButton>
+            <MobileNavButton active={view === 'theater'} onClick={() => navigate('theater')} icon={BookOpen}>
+              剧场
+            </MobileNavButton>
+            <MobileNavButton active={view === 'experiments'} onClick={() => navigate('experiments')} icon={FlaskConical}>
+              实验场
+            </MobileNavButton>
+            <MobileNavButton active={view === 'journal'} onClick={() => setView('journal')} icon={ScrollText}>
+              日志
+            </MobileNavButton>
+          </div>
+        )}
+
+        {error && (
+          <div className="border-t border-red/20 bg-red/5 px-5 py-2 text-xs text-red sm:px-8">
+            {error}
+            <button onClick={() => setError(null)} className="ml-2 underline underline-offset-2">
+              关闭
+            </button>
+          </div>
+        )}
+      </header>
+
+      <main>
+        <div key={view}>
+          {view === 'landing' && <Landing meta={meta} onStart={startIntake} onDemo={startDemo} />}
+          {view === 'intake' && (
+            <Intake meta={meta} onCreate={createDecision} onDemo={startDemo} onBack={() => setView('landing')} loading={busy} />
+          )}
+          {view === 'cockpit' && decision && (
+            <Cockpit
+              decision={decision}
+              selected={selected}
+              onSelect={setSelected}
+              onTheater={openTheater}
+              onFailure={openFailure}
+              onExperiments={openExperiments}
+              onJournal={() => setView('journal')}
+              onChoose={choose}
+              onExport={exportDraft}
+              busy={busy}
+            />
+          )}
+          {view === 'theater' && decision && theater && (
+            <Theater
+              decision={decision}
+              data={theater}
+              onBack={() => setView('cockpit')}
+              onExperiments={openExperiments}
+              onFailure={openFailure}
+            />
+          )}
+          {view === 'failure' && failure && (
+            <Failure
+              data={failure}
+              onBack={() => setView('cockpit')}
+              onExperiments={() => openExperiments(selected ?? undefined)}
+            />
+          )}
+          {view === 'experiments' && decision && (
+            <Experiments
+              decision={decision}
+              optionId={experimentsOption}
+              onBack={() => setView('cockpit')}
+              onComplete={completeExperiment}
+              busy={busy}
+            />
+          )}
+          {view === 'journal' && decision && (
+            <Journal
+              decision={decision}
+              onBack={() => setView('cockpit')}
+              onExport={exportDraft}
+              onExperiments={() => openExperiments(selected ?? undefined)}
+            />
+          )}
+        </div>
+      </main>
+
+      <div className="no-print mx-auto max-w-7xl px-5 pb-6 text-[10px] text-ink-faint sm:px-8">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-ink/10 pt-3">
+          <span>未定稿 · {TITLES[view]} · 所有角色与推演均为模拟视角，不构成事实或专业建议。</span>
+          <button
+            onClick={() => setMethodOpen(true)}
+            className="underline underline-offset-4 transition hover:text-red"
+          >
+            方法与边界
+          </button>
+        </div>
+      </div>
+
+      <Method open={methodOpen} onClose={() => setMethodOpen(false)} />
+
+      {toast && (
+        <motion.div
+          initial={false}
+          animate={{ opacity: 1, y: 0 }}
+          className="fixed bottom-5 left-1/2 z-50 -translate-x-1/2 border border-ink/20 bg-ink px-4 py-2 text-xs text-paper shadow-paper"
+        >
+          {toast}
+        </motion.div>
+      )}
+    </div>
+  )
+}
+
+function NavButton({
+  active,
+  onClick,
+  icon: Icon,
+  children,
+}: {
+  active: boolean
+  onClick: () => void
+  icon: React.ComponentType<{ className?: string }>
+  children: React.ReactNode
+}) {
+  return (
+    <button
+      onClick={onClick}
+      className={cn(
+        'inline-flex shrink-0 items-center gap-1.5 border-b-2 px-2.5 py-2 text-xs transition',
+        active ? 'border-red text-red' : 'border-transparent text-ink-soft hover:text-ink',
+      )}
+    >
+      <Icon className="h-3.5 w-3.5" />
+      {children}
+    </button>
+  )
+}
+
+function MobileNavButton({
+  active,
+  onClick,
+  icon: Icon,
+  children,
+}: {
+  active: boolean
+  onClick: () => void
+  icon: React.ComponentType<{ className?: string }>
+  children: React.ReactNode
+}) {
+  return (
+    <button
+      onClick={onClick}
+      className={cn(
+        'flex flex-col items-center gap-1 rounded border py-1.5 text-[10px] transition',
+        active ? 'border-red/30 bg-red/5 text-red' : 'border-transparent text-ink-soft hover:bg-ink/5',
+      )}
+    >
+      <Icon className="h-4 w-4" />
+      {children}
+    </button>
+  )
+}

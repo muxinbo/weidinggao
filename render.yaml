@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: weidinggao
+    runtime: docker
+    plan: free
+    region: singapore
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: GLM_API_KEY
+        sync: false

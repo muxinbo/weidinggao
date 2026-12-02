@@ -1,0 +1,953 @@
+{
+  "id": "major_transfer",
+  "title": "要不要从材料转到计算机？",
+  "subtitle": "一个大二学生的真实分岔",
+  "deadline": "2027-04-15",
+  "deadline_label": "转专业申请截止",
+  "reversibility": "medium",
+  "reversibility_label": "中等可逆：转过去难转回，但可以辅修、自学或考研转向",
+  "opening": "你坐在教务处的走廊里，手里是转专业申请表。还有 20 分钟截止。你知道，无论选哪边，都会有人告诉你选错了。",
+  "persona": {
+    "name": "林知远",
+    "school": "某 211 高校",
+    "major": "材料科学与工程",
+    "year": "大二",
+    "gpa": "3.6 / 4.0（专业前 15%）",
+    "city": "有互联网产业的一线城市",
+    "summary": "数理基础不错，做过 Python 小工具，喜欢把问题拆开；家庭希望稳定，自己不想读博，对写代码有持续兴趣，但没真正做过完整项目。"
+  },
+  "values": [
+    {
+      "key": "interest",
+      "label": "兴趣",
+      "weight": 0.9
+    },
+    {
+      "key": "stability",
+      "label": "稳定",
+      "weight": 0.5
+    },
+    {
+      "key": "income",
+      "label": "收入",
+      "weight": 0.6
+    },
+    {
+      "key": "freedom",
+      "label": "自由度",
+      "weight": 0.7
+    },
+    {
+      "key": "impact",
+      "label": "影响力",
+      "weight": 0.5
+    }
+  ],
+  "constraints": [
+    {
+      "key": "gpa",
+      "label": "GPA",
+      "value": "3.6 / 4.0"
+    },
+    {
+      "key": "family",
+      "label": "家庭",
+      "value": "经济中等，希望稳定"
+    },
+    {
+      "key": "phd",
+      "label": "读博意愿",
+      "value": "不想读博"
+    },
+    {
+      "key": "city",
+      "label": "城市",
+      "value": "有互联网产业"
+    },
+    {
+      "key": "quota",
+      "label": "转专业名额",
+      "value": "少，需笔试/面试"
+    }
+  ],
+  "dimensions": [
+    {
+      "key": "gpa_risk",
+      "label": "学业风险",
+      "inverse": true
+    },
+    {
+      "key": "skill_gain",
+      "label": "技能增益",
+      "inverse": false
+    },
+    {
+      "key": "money_cost",
+      "label": "经济成本",
+      "inverse": true
+    },
+    {
+      "key": "stress",
+      "label": "心理压力",
+      "inverse": true
+    },
+    {
+      "key": "option_value",
+      "label": "选择权",
+      "inverse": false
+    }
+  ],
+  "options": [
+    {
+      "id": "stay_materials",
+      "label": "留在材料，走考研/研究所",
+      "short": "材料 + 考研",
+      "tagline": "把已有优势做深，但要先确认你坐得住冷板凳。",
+      "thesis": "材料是长周期学科，本科直接就业的天花板较低，读研后进入研究所、国企或制造业研发是更常见的路径。你的数理基础不错，如果能在课题组里坚持下来，这条路稳定且壁垒高。",
+      "color": "#2E5A7A",
+      "timeline": [
+        {
+          "period": "大二下",
+          "title": "进组，先感受真实科研",
+          "detail": "联系一位老师，进课题组做 2 周文献/实验助理；同时保持 GPA，补一点 Python 数据分析。",
+          "risk": "课题组可能只是打杂，看不到全貌。",
+          "evidence": [
+            "ev_materials_phd",
+            "ev_materials_jobs"
+          ]
+        },
+        {
+          "period": "大三上",
+          "title": "定方向，准备考研",
+          "detail": "确定目标院校与方向（材料物理/计算材料/新能源），开始数学一和英语；参加材料竞赛。",
+          "risk": "考研竞争激烈，方向选错成本高。",
+          "evidence": [
+            "ev_materials_phd"
+          ]
+        },
+        {
+          "period": "大三下",
+          "title": "夏令营与导师",
+          "detail": "申请夏令营，联系目标导师；如果保研无望，转入考研复习。",
+          "risk": "夏令营门槛高，导师名额不确定。",
+          "evidence": [
+            "ev_materials_jobs"
+          ]
+        },
+        {
+          "period": "大四",
+          "title": "考研/保研，准备退路",
+          "detail": "主攻考研；同时准备春招材料岗（工艺/质量/供应链）作为退路。",
+          "risk": "考研失利会损失一年。",
+          "evidence": [
+            "ev_materials_jobs",
+            "ev_alumni_materials"
+          ]
+        }
+      ],
+      "costs": {
+        "gpa_risk": 0.35,
+        "skill_gain": 0.5,
+        "money_cost": 0.5,
+        "stress": 0.5,
+        "option_value": 0.35
+      },
+      "gains": [
+        "专业壁垒高，越往后越值钱",
+        "路径稳定，家庭接受度高",
+        "读研后进入研究所/国企的机会"
+      ],
+      "tradeoffs": [
+        "反馈周期长，可能几年看不到明显成果",
+        "本科就业天花板较低",
+        "方向选择受导师影响大"
+      ],
+      "failure_modes": [
+        {
+          "trigger": "考研失利",
+          "fallback": "春招材料/制造/供应链岗位，或二战；先用 3 个月实习确认是否喜欢工业界。",
+          "note": "把“失败”变成一次信息收集，而不是身份否定。"
+        },
+        {
+          "trigger": "发现自己不喜欢科研",
+          "fallback": "转向工艺/质量/产品/技术支持，或辅修计算机做计算材料。",
+          "note": "沉没成本不是继续的理由。"
+        }
+      ],
+      "experiment_ids": [
+        "exp_lab",
+        "exp_interview_materials",
+        "exp_read_paper"
+      ],
+      "stakeholder_ids": [
+        "advisor",
+        "parent",
+        "future_self",
+        "recruiter_materials"
+      ],
+      "value_fit": {
+        "interest": 0.55,
+        "stability": 0.85,
+        "income": 0.45,
+        "freedom": 0.4,
+        "impact": 0.6
+      }
+    },
+    {
+      "id": "transfer_cs",
+      "label": "转计算机，直接就业",
+      "short": "转 CS + 就业",
+      "tagline": "用两年补齐核心课、项目和实习，换一条上限更高但更卷的赛道。",
+      "thesis": "你对写代码解决实际问题有持续兴趣，数学基础不差；但转专业不是换一个专业名称，而是要在两年内补上别人三年的积累。关键不是能不能转，而是能不能用项目和实习证明自己。",
+      "color": "#C7462D",
+      "timeline": [
+        {
+          "period": "大二下",
+          "title": "查政策，补先修",
+          "detail": "确认转专业细则（成绩排名、笔试/面试、先修课）；补数据结构/离散数学；完成 50 道 LeetCode + 一个 CLI 小工具。",
+          "risk": "先修课冲突，转专业名额少。",
+          "evidence": [
+            "ev_transfer_policy",
+            "ev_cs_prereq",
+            "ev_transfer_cost"
+          ]
+        },
+        {
+          "period": "大三上",
+          "title": "核心课 + 项目",
+          "detail": "修计算机核心课；做一个完整项目（后端/前端/数据）；参加一次 Hackathon；开始投日常实习。",
+          "risk": "GPA 下滑，基础差距暴露。",
+          "evidence": [
+            "ev_cs_jobs",
+            "ev_ai_impact"
+          ]
+        },
+        {
+          "period": "大三下",
+          "title": "暑期实习",
+          "detail": "争取一段 2-3 个月实习；确定方向（后端/前端/数据/算法）；维护 GitHub。",
+          "risk": "实习竞争激烈，可能只有小厂机会。",
+          "evidence": [
+            "ev_cs_jobs",
+            "ev_alumni_cs"
+          ]
+        },
+        {
+          "period": "大四",
+          "title": "秋招 + 退路",
+          "detail": "主攻秋招；同时准备春招、考研 CS、或出国；如果转专业失败，用辅修+项目继续。",
+          "risk": "行业周期，秋招不确定性。",
+          "evidence": [
+            "ev_cs_jobs",
+            "ev_ai_impact",
+            "ev_alumni_cs"
+          ]
+        }
+      ],
+      "costs": {
+        "gpa_risk": 0.6,
+        "skill_gain": 0.9,
+        "money_cost": 0.45,
+        "stress": 0.85,
+        "option_value": 0.8
+      },
+      "gains": [
+        "就业上限更高，岗位选择多",
+        "技能可迁移，能做的产品形态多",
+        "项目与实习可以形成作品集"
+      ],
+      "tradeoffs": [
+        "两年内要补三年积累，压力大",
+        "初级岗位竞争加剧，AI 工具改变门槛",
+        "转专业失败时需要备用路径"
+      ],
+      "failure_modes": [
+        {
+          "trigger": "转专业申请失败",
+          "fallback": "辅修/双学位 + 自学 + 项目，秋招时用作品集证明能力；或考研 CS。",
+          "note": "专业名不是唯一的门票，作品和实习也是。"
+        },
+        {
+          "trigger": "实习落空",
+          "fallback": "开源项目 + 小厂/远程实习 + 竞赛；用可展示的产出替代大厂背书。",
+          "note": "没有大厂实习，不等于没有能力证据。"
+        },
+        {
+          "trigger": "秋招不顺",
+          "fallback": "春招、考研 CS、出国；先接受一个能成长的岗位，1-2 年后再跳。",
+          "note": "第一份工作不是终点，是起点。"
+        }
+      ],
+      "experiment_ids": [
+        "exp_ds",
+        "exp_build",
+        "exp_jd",
+        "exp_interview_cs"
+      ],
+      "stakeholder_ids": [
+        "recruiter_cs",
+        "advisor",
+        "parent",
+        "future_self"
+      ],
+      "value_fit": {
+        "interest": 0.9,
+        "stability": 0.35,
+        "income": 0.8,
+        "freedom": 0.7,
+        "impact": 0.65
+      }
+    },
+    {
+      "id": "dual_minor",
+      "label": "辅修/双学位，材料 + CS 复合",
+      "short": "材料 + CS 复合",
+      "tagline": "不赌单一路径，用复合背景切入计算材料、工业软件、数据科学。",
+      "thesis": "如果你既不想放弃材料，又想获得计算机的能力，辅修/双学位是一条折中路径。它不会让你成为纯 CS 竞争者，但能让你在计算材料、工业软件、材料数据科学等交叉领域形成差异化。",
+      "color": "#6B7A5A",
+      "timeline": [
+        {
+          "period": "大二下",
+          "title": "申请辅修，补基础",
+          "detail": "确认辅修政策与课程冲突；补编程基础；做一个材料数据小项目（如实验数据可视化）。",
+          "risk": "辅修名额与排课冲突。",
+          "evidence": [
+            "ev_dual_minor",
+            "ev_transfer_policy"
+          ]
+        },
+        {
+          "period": "大三上",
+          "title": "辅修核心课 + 交叉项目",
+          "detail": "修数据结构/数据库；参加计算材料或工业软件项目；找交叉方向实习。",
+          "risk": "两边课业压力叠加。",
+          "evidence": [
+            "ev_dual_minor",
+            "ev_materials_phd"
+          ]
+        },
+        {
+          "period": "大三下",
+          "title": "暑期实习/科研",
+          "detail": "在计算材料、工业软件、数据分析中选择一个方向；产出作品集。",
+          "risk": "交叉岗位数量少于纯 CS。",
+          "evidence": [
+            "ev_cs_jobs",
+            "ev_materials_jobs"
+          ]
+        },
+        {
+          "period": "大四",
+          "title": "秋招/考研交叉方向",
+          "detail": "投计算材料、工业软件、材料数据科学岗位；或考研交叉方向。",
+          "risk": "定位不清会被两边都认为不专。",
+          "evidence": [
+            "ev_alumni_materials",
+            "ev_alumni_cs"
+          ]
+        }
+      ],
+      "costs": {
+        "gpa_risk": 0.55,
+        "skill_gain": 0.75,
+        "money_cost": 0.55,
+        "stress": 0.75,
+        "option_value": 0.85
+      },
+      "gains": [
+        "复合背景，差异化竞争",
+        "进退均可：材料/CS/交叉领域",
+        "保留读研与就业两条路"
+      ],
+      "tradeoffs": [
+        "课业压力大，可能两边都不够深",
+        "交叉岗位数量有限，需要主动寻找",
+        "需要用一个项目把复合背景讲清楚"
+      ],
+      "failure_modes": [
+        {
+          "trigger": "辅修课程冲突/延期",
+          "fallback": "放弃部分辅修课，保留核心编程能力；用项目证明。",
+          "note": "辅修是手段，不是目的。"
+        },
+        {
+          "trigger": "两边不精",
+          "fallback": "聚焦一个交叉点（如计算材料/材料数据），用一个完整项目建立标签。",
+          "note": "复合背景需要一个“钩子”才能被记住。"
+        }
+      ],
+      "experiment_ids": [
+        "exp_cross_project",
+        "exp_interview_cross",
+        "exp_jd"
+      ],
+      "stakeholder_ids": [
+        "advisor",
+        "recruiter_cs",
+        "parent",
+        "future_self"
+      ],
+      "value_fit": {
+        "interest": 0.75,
+        "stability": 0.65,
+        "income": 0.6,
+        "freedom": 0.6,
+        "impact": 0.7
+      }
+    },
+    {
+      "id": "gap_project",
+      "label": "Gap 一年，做项目/实习再决定",
+      "short": "Gap + 项目",
+      "tagline": "用一年真实世界反馈替代猜测，但必须有明确产出和时间盒。",
+      "thesis": "如果你对两条路都没有足够信息，gap 一年不是逃避，而是用低成本试错换取真实反馈。前提是：有明确计划、有产出、有检查点、有退路。",
+      "color": "#8A6A4A",
+      "timeline": [
+        {
+          "period": "大二下",
+          "title": "制定 gap 计划",
+          "detail": "明确目标（转专业/就业/作品集）；确认学籍/休学政策；和家人沟通预算；设定 3 个月检查点。",
+          "risk": "政策不允许或家庭反对。",
+          "evidence": [
+            "ev_gap_policy"
+          ]
+        },
+        {
+          "period": "大三上",
+          "title": "全职实习/开源项目",
+          "detail": "进入一家公司实习或做一个开源项目；每月复盘；记录真实工作体验。",
+          "risk": "实习质量不可控，可能变成打杂。",
+          "evidence": [
+            "ev_cs_jobs",
+            "ev_alumni_cs"
+          ]
+        },
+        {
+          "period": "大三下",
+          "title": "产出作品集，决定方向",
+          "detail": "完成 1-2 个可展示项目；决定回校转专业、继续材料、或直接就业。",
+          "risk": "一年后决策仍然困难。",
+          "evidence": [
+            "ev_transfer_policy",
+            "ev_cs_jobs"
+          ]
+        },
+        {
+          "period": "大四",
+          "title": "按新方向推进",
+          "detail": "回校完成学业/转专业/秋招；用 gap 产出作为差异化。",
+          "risk": "与同龄人节奏错位。",
+          "evidence": [
+            "ev_alumni_cs"
+          ]
+        }
+      ],
+      "costs": {
+        "gpa_risk": 0.35,
+        "skill_gain": 0.8,
+        "money_cost": 0.8,
+        "stress": 0.6,
+        "option_value": 0.9
+      },
+      "gains": [
+        "真实反馈，而不是想象",
+        "作品集/实习经历",
+        "时间自由，可以试错"
+      ],
+      "tradeoffs": [
+        "经济成本高，家庭支持是关键",
+        "节奏与同龄人不同，心理压力",
+        "计划失控可能变成空窗"
+      ],
+      "failure_modes": [
+        {
+          "trigger": "计划失控/空窗",
+          "fallback": "3 个月检查点，未达标就回校；把 gap 缩短为暑期/一学期。",
+          "note": "gap 是时间盒，不是无限期。"
+        },
+        {
+          "trigger": "经济压力",
+          "fallback": "兼职/远程实习/校内助研；先做 2 周 mini-gap 验证。",
+          "note": "先小规模试错，再决定是否全职 gap。"
+        }
+      ],
+      "experiment_ids": [
+        "exp_mini_gap",
+        "exp_interview_gap",
+        "exp_budget"
+      ],
+      "stakeholder_ids": [
+        "parent",
+        "recruiter_cs",
+        "future_self",
+        "advisor"
+      ],
+      "value_fit": {
+        "interest": 0.85,
+        "stability": 0.25,
+        "income": 0.5,
+        "freedom": 0.95,
+        "impact": 0.55
+      }
+    }
+  ],
+  "assumptions": [
+    {
+      "id": "asm_cs_market",
+      "text": "到 2028 年，计算机初级岗位的数量和薪资仍明显好于材料本科岗位。",
+      "confidence": 0.55,
+      "falsifier": "目标城市 CS 岗位数量连续两年下降，或起薪与材料差距缩小到 20% 以内。",
+      "category": "市场"
+    },
+    {
+      "id": "asm_interest",
+      "text": "你喜欢的是写代码解决问题的过程，而不是计算机行业的光环。",
+      "confidence": 0.5,
+      "falsifier": "完成 10 小时项目后，你不想再打开编辑器。",
+      "category": "自我"
+    },
+    {
+      "id": "asm_transfer_feasible",
+      "text": "你的成绩、先修课和时间安排满足转专业要求。",
+      "confidence": 0.6,
+      "falsifier": "教务处细则要求专业前 10%，而你当前是前 15%。",
+      "category": "制度"
+    },
+    {
+      "id": "asm_family_support",
+      "text": "家庭能接受你转专业、延毕或 gap 的风险。",
+      "confidence": 0.6,
+      "falsifier": "父母明确要求你走稳定路线，且不愿承担额外成本。",
+      "category": "家庭"
+    },
+    {
+      "id": "asm_materials_fit",
+      "text": "你能接受材料科研的长反馈周期和不确定方向。",
+      "confidence": 0.4,
+      "falsifier": "在课题组 2 周后，你感到持续消耗而不是好奇。",
+      "category": "自我"
+    },
+    {
+      "id": "asm_gap_safe",
+      "text": "gap 一年不会影响毕业、经济与家庭关系。",
+      "confidence": 0.5,
+      "falsifier": "学校不允许休学，或家庭无法承担 6 个月生活费。",
+      "category": "制度/家庭"
+    }
+  ],
+  "evidence": [
+    {
+      "id": "ev_transfer_policy",
+      "claim": "转专业通常要求大一/大二成绩排名靠前，并通过笔试或面试；各校细则差异很大。",
+      "source": "某 211 高校教务处《转专业实施办法》（示例汇总）",
+      "date": "2026-03",
+      "confidence": 0.8,
+      "scope": "该校/该专业，需以当年细则为准",
+      "kind": "policy"
+    },
+    {
+      "id": "ev_cs_prereq",
+      "claim": "计算机核心先修通常包括数据结构、离散数学、计算机组成、操作系统。",
+      "source": "多校计算机培养方案（示例汇总）",
+      "date": "2026-03",
+      "confidence": 0.9,
+      "scope": "国内计算机专业通用",
+      "kind": "course"
+    },
+    {
+      "id": "ev_cs_jobs",
+      "claim": "2026 届计算机岗位仍多，但初级岗位竞争加剧，项目与实习权重上升。",
+      "source": "公开招聘平台年度报告（示例）",
+      "date": "2026-09",
+      "confidence": 0.6,
+      "scope": "一线/新一线城市，互联网/软件行业",
+      "kind": "market"
+    },
+    {
+      "id": "ev_materials_jobs",
+      "claim": "材料本科直接就业多去制造/工艺/质量/供应链，研发岗多要求硕士。",
+      "source": "材料/制造企业招聘 JD 汇总（示例）",
+      "date": "2026-09",
+      "confidence": 0.7,
+      "scope": "制造业/材料行业",
+      "kind": "market"
+    },
+    {
+      "id": "ev_materials_phd",
+      "claim": "材料读博比例较高，科研周期长，导师与方向对结果影响大。",
+      "source": "某高校材料学院就业质量报告（示例）",
+      "date": "2026-06",
+      "confidence": 0.6,
+      "scope": "研究型高校",
+      "kind": "case"
+    },
+    {
+      "id": "ev_transfer_cost",
+      "claim": "转专业后通常需补修 3-5 门课，可能延毕或占用暑期。",
+      "source": "教务处转专业常见问题（示例）",
+      "date": "2026-03",
+      "confidence": 0.8,
+      "scope": "国内高校普遍情况",
+      "kind": "policy"
+    },
+    {
+      "id": "ev_dual_minor",
+      "claim": "辅修/双学位通常需要 2 年，周末或晚上上课，可与主修形成复合背景。",
+      "source": "教务处辅修/双学位办法（示例）",
+      "date": "2026-03",
+      "confidence": 0.8,
+      "scope": "国内高校普遍情况",
+      "kind": "policy"
+    },
+    {
+      "id": "ev_gap_policy",
+      "claim": "保留学籍、休学或间隔年的政策各校不同，需提前确认。",
+      "source": "学籍管理办法（示例）",
+      "date": "2026-03",
+      "confidence": 0.7,
+      "scope": "国内高校，需以本校规定为准",
+      "kind": "policy"
+    },
+    {
+      "id": "ev_alumni_cs",
+      "claim": "转 CS 的学长中，有人进大厂，也有人因基础差距秋招受挫；关键是项目与实习。",
+      "source": "校友访谈记录（示例）",
+      "date": "2026-10",
+      "confidence": 0.5,
+      "scope": "小样本，不代表整体",
+      "kind": "case"
+    },
+    {
+      "id": "ev_alumni_materials",
+      "claim": "材料学长反馈：读研后进研究所/国企较稳定，但方向较窄；本科就业天花板较低。",
+      "source": "校友访谈记录（示例）",
+      "date": "2026-10",
+      "confidence": 0.5,
+      "scope": "小样本，不代表整体",
+      "kind": "case"
+    },
+    {
+      "id": "ev_ai_impact",
+      "claim": "AI 工具提高了初级编码效率，企业更看重系统设计、业务理解与调试能力。",
+      "source": "行业技术趋势报告（示例）",
+      "date": "2026-08",
+      "confidence": 0.5,
+      "scope": "软件/互联网行业",
+      "kind": "market"
+    },
+    {
+      "id": "ev_mental_load",
+      "claim": "转专业/考研双线并行压力较大，需要评估心理承受与支持系统。",
+      "source": "高校心理咨询中心年度报告（示例）",
+      "date": "2026-06",
+      "confidence": 0.6,
+      "scope": "大学生群体",
+      "kind": "case"
+    }
+  ],
+  "stakeholders": [
+    {
+      "id": "advisor",
+      "role": "导师",
+      "name": "材料学院 李老师",
+      "emoji": "🧪",
+      "color": "#2E5A7A",
+      "stance": "材料是长周期学科，但要看你能不能坐得住。",
+      "statements": [
+        {
+          "text": "材料不是“天坑”，但本科毕业直接做研发很难，多数研发岗要硕士起步。",
+          "claim": "材料研发岗学历门槛",
+          "evidence": [
+            "ev_materials_jobs"
+          ],
+          "confidence": 0.7,
+          "label": "基于招聘数据"
+        },
+        {
+          "text": "如果你真的喜欢写代码，转过去比在这里耗着好；最怕的是两边都不投入。",
+          "claim": "投入度比专业名更重要",
+          "evidence": [
+            "ev_alumni_cs"
+          ],
+          "confidence": 0.6,
+          "label": "经验判断"
+        },
+        {
+          "text": "先来课题组待两周，看看真实科研是不是你想的那样。",
+          "claim": "低成本验证科研适配度",
+          "evidence": [
+            "ev_materials_phd"
+          ],
+          "confidence": 0.7,
+          "label": "可执行建议"
+        }
+      ]
+    },
+    {
+      "id": "recruiter_cs",
+      "role": "招聘官",
+      "name": "互联网公司 技术招聘",
+      "emoji": "🧑‍💻",
+      "color": "#C7462D",
+      "stance": "我们不看专业名，看你能不能写出东西。",
+      "statements": [
+        {
+          "text": "转专业不是问题，问题是你有没有项目、基础和实习。",
+          "claim": "CS 招聘看能力证据",
+          "evidence": [
+            "ev_cs_jobs"
+          ],
+          "confidence": 0.75,
+          "label": "招聘经验"
+        },
+        {
+          "text": "初级岗位确实更卷了，AI 工具让“会写 CRUD”不值钱，系统设计和业务理解更值钱。",
+          "claim": "初级岗位门槛变化",
+          "evidence": [
+            "ev_ai_impact"
+          ],
+          "confidence": 0.7,
+          "label": "行业观察"
+        },
+        {
+          "text": "如果你现在开始，大三下能有一段实习，秋招就有得聊。",
+          "claim": "时间窗口可行",
+          "evidence": [
+            "ev_alumni_cs"
+          ],
+          "confidence": 0.65,
+          "label": "路径判断"
+        }
+      ]
+    },
+    {
+      "id": "recruiter_materials",
+      "role": "招聘官",
+      "name": "制造业 材料研发招聘",
+      "emoji": "🏭",
+      "color": "#6B7A5A",
+      "stance": "材料本科我们更多招工艺/质量，研发要硕士。",
+      "statements": [
+        {
+          "text": "本科材料岗位以工艺、质量、供应链为主，研发岗基本硕士起。",
+          "claim": "材料本科岗位结构",
+          "evidence": [
+            "ev_materials_jobs"
+          ],
+          "confidence": 0.75,
+          "label": "招聘经验"
+        },
+        {
+          "text": "材料行业的优势是稳定，缺点是起薪和成长曲线慢。",
+          "claim": "材料行业的 trade-off",
+          "evidence": [
+            "ev_alumni_materials"
+          ],
+          "confidence": 0.6,
+          "label": "行业观察"
+        }
+      ]
+    },
+    {
+      "id": "parent",
+      "role": "父母",
+      "name": "父亲",
+      "emoji": "🧔",
+      "color": "#8A6A4A",
+      "stance": "我们希望你稳定，但也不想你后悔。",
+      "statements": [
+        {
+          "text": "我们那代人觉得稳定最重要，但你们面对的世界不一样。",
+          "claim": "代际经验差异",
+          "evidence": [],
+          "confidence": 0.4,
+          "label": "经验判断，不是数据"
+        },
+        {
+          "text": "如果你能先试试、算清楚成本，我们愿意支持你。",
+          "claim": "家庭支持有条件",
+          "evidence": [
+            "ev_gap_policy"
+          ],
+          "confidence": 0.5,
+          "label": "家庭态度"
+        }
+      ]
+    },
+    {
+      "id": "future_self",
+      "role": "未来的你",
+      "name": "5 年后的你",
+      "emoji": "🕯️",
+      "color": "#7A5A8A",
+      "stance": "我不会怪你选错，但我会怪你没试过。",
+      "statements": [
+        {
+          "text": "选哪条路都会后悔，区别是你有没有为选择做过真实的验证。",
+          "claim": "验证比正确更重要",
+          "evidence": [],
+          "confidence": 0.3,
+          "label": "叙事视角，不是事实"
+        },
+        {
+          "text": "别把“稳定”当成不选择的理由。",
+          "claim": "稳定可能是一种回避",
+          "evidence": [],
+          "confidence": 0.3,
+          "label": "叙事视角，不是事实"
+        }
+      ]
+    }
+  ],
+  "experiments": [
+    {
+      "id": "exp_lab",
+      "title": "进材料课题组 2 周",
+      "action": "联系一位老师，做 2 周文献/实验助理，记录每天的真实感受。",
+      "cost": "8 小时",
+      "signal": "你是否好奇下一组数据，还是只想熬过去",
+      "deadline": "2026-12-22",
+      "tests": [
+        "asm_materials_fit"
+      ],
+      "icon": "🧪"
+    },
+    {
+      "id": "exp_ds",
+      "title": "旁听《数据结构》2 周",
+      "action": "跟班听课，完成 2 次作业；记录调试时是享受还是消耗。",
+      "cost": "6 小时",
+      "signal": "遇到 bug 时你是否愿意继续",
+      "deadline": "2026-12-20",
+      "tests": [
+        "asm_interest"
+      ],
+      "icon": "💻"
+    },
+    {
+      "id": "exp_build",
+      "title": "10 小时做一个最小工具",
+      "action": "做一个自己会用的小工具（课程表/实验数据可视化），放到 GitHub。",
+      "cost": "10 小时",
+      "signal": "能否独立完成并愿意迭代",
+      "deadline": "2027-01-05",
+      "tests": [
+        "asm_interest",
+        "asm_transfer_feasible"
+      ],
+      "icon": "🛠️"
+    },
+    {
+      "id": "exp_jd",
+      "title": "抓 30 个目标岗位",
+      "action": "在招聘平台抓 30 个 CS/材料岗位，统计技能词频和学历要求。",
+      "cost": "3 小时",
+      "signal": "你的差距清单是否清晰",
+      "deadline": "2026-12-30",
+      "tests": [
+        "asm_cs_market"
+      ],
+      "icon": "📊"
+    },
+    {
+      "id": "exp_interview_cs",
+      "title": "访谈 2 位转专业学长",
+      "action": "各聊 30 分钟：最难的课、实习怎么找、后不后悔。",
+      "cost": "2 小时",
+      "signal": "他们的路径能否复制",
+      "deadline": "2026-12-25",
+      "tests": [
+        "asm_transfer_feasible",
+        "asm_interest"
+      ],
+      "icon": "🎙️"
+    },
+    {
+      "id": "exp_budget",
+      "title": "算清 gap 成本",
+      "action": "列出 6 个月生活费、机会成本、家庭支持；做一个 2 周 mini-gap 试运行。",
+      "cost": "2 小时",
+      "signal": "经济与心理是否撑得住",
+      "deadline": "2026-12-28",
+      "tests": [
+        "asm_gap_safe",
+        "asm_family_support"
+      ],
+      "icon": "🧾"
+    },
+    {
+      "id": "exp_interview_materials",
+      "title": "访谈 2 位材料研究生",
+      "action": "问清楚：一天怎么过、最劝退的是什么、毕业去向。",
+      "cost": "2 小时",
+      "signal": "你是否愿意过这样的三年",
+      "deadline": "2026-12-26",
+      "tests": [
+        "asm_materials_fit"
+      ],
+      "icon": "🎓"
+    },
+    {
+      "id": "exp_read_paper",
+      "title": "读 3 篇顶刊并复现一个小实验",
+      "action": "选一个方向，读 3 篇论文，尝试复现一个最小实验或计算。",
+      "cost": "8 小时",
+      "signal": "你是否享受这种深度工作",
+      "deadline": "2027-01-08",
+      "tests": [
+        "asm_materials_fit"
+      ],
+      "icon": "📄"
+    },
+    {
+      "id": "exp_cross_project",
+      "title": "做一个材料数据小项目",
+      "action": "把一组实验数据做成可视化/预测小工具，放到 GitHub。",
+      "cost": "10 小时",
+      "signal": "复合背景是否能形成作品",
+      "deadline": "2027-01-10",
+      "tests": [
+        "asm_interest",
+        "asm_materials_fit"
+      ],
+      "icon": "🔬"
+    },
+    {
+      "id": "exp_interview_cross",
+      "title": "访谈 1 位计算材料/工业软件从业者",
+      "action": "问清楚交叉岗位的真实工作内容、门槛和招聘渠道。",
+      "cost": "1 小时",
+      "signal": "交叉岗位是否真实存在",
+      "deadline": "2026-12-29",
+      "tests": [
+        "asm_cs_market",
+        "asm_materials_fit"
+      ],
+      "icon": "🧭"
+    },
+    {
+      "id": "exp_mini_gap",
+      "title": "先做 2 周 mini-gap",
+      "action": "用两周时间全职做一个项目/实习，模拟 gap 的日常。",
+      "cost": "2 周",
+      "signal": "你是否能自我驱动，而不是焦虑空转",
+      "deadline": "2027-01-15",
+      "tests": [
+        "asm_gap_safe",
+        "asm_interest"
+      ],
+      "icon": "⏳"
+    },
+    {
+      "id": "exp_interview_gap",
+      "title": "访谈 2 位 gap 过的学长",
+      "action": "问清楚：计划怎么定、最难的时刻、后不后悔。",
+      "cost": "2 小时",
+      "signal": "gap 的真实代价",
+      "deadline": "2026-12-27",
+      "tests": [
+        "asm_gap_safe"
+      ]
+    }
+  ]
+}
