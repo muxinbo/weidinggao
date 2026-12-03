@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import {
   ArrowRight,
   BookOpen,
+  Box,
   Check,
   ChevronDown,
   CornerDownRight,
@@ -38,6 +39,7 @@ type Props = {
   onJournal: () => void;
   onChoose: (id: string) => void;
   onExport: () => void;
+  onSpace: () => void;
   busy?: boolean;
 };
 
@@ -225,6 +227,7 @@ export default function Cockpit({
   onJournal,
   onChoose,
   onExport,
+  onSpace,
   busy,
 }: Props) {
   const scenario = decision.scenario;
@@ -333,7 +336,16 @@ export default function Cockpit({
                   点击任意档案，翻开这条路上的时间线、代价与证据。
                 </p>
               </div>
-              <span className="label hidden text-paper/30 sm:block">RED STRING / CASE BOARD</span>
+              <div className="flex items-center gap-3">
+                <span className="label hidden text-paper/30 sm:block">RED STRING / CASE BOARD</span>
+                <button
+                  onClick={onSpace}
+                  className="btn-ghost-dark inline-flex items-center gap-1.5 !px-3 !py-1.5 text-[11px]"
+                >
+                  <Box className="h-3.5 w-3.5" />
+                  3D 推演
+                </button>
+              </div>
             </div>
 
             <div className="relative mt-4">

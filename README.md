@@ -24,7 +24,7 @@
 
 ---
 
-## 2. 产品：三个界面，一条闭环
+## 2. 产品：从档案到 3D 推演，一条闭环
 
 ### 2.1 决策驾驶舱
 
@@ -34,6 +34,8 @@
 - 每条路径有四年时间线、关键节点、五维代价（GPA/技能/金钱/压力/选择权）
 - 每条路径带**匹配度**：根据你的价值观权重计算，而不是拍脑袋推荐
 - 右侧是决策清晰度、假设面板、证据账本、实验场、决策日志
+
+**3D 推演空间**：驾驶舱右上角的「3D 推演」，把四条未来放进同一个可旋转的空间——从「现在」放射出四条时间线，节点是可以提前验证的假设，白点是证据；拖拽旋转、滚轮缩放，点击任一条分支，它的匹配度、论点与四年时间线会在右侧档案里展开。3D 不是装饰：它把「选择」从一张表变成一个可以走进去的结构。
 
 ### 2.2 平行剧场
 
@@ -127,6 +129,7 @@ flowchart TB
     L[Landing]
     I[Intake 5 分钟上下文]
     C[Cockpit 决策驾驶舱]
+    D[DecisionSpace 3D 推演]
     T[Theater 平行剧场]
     F[Failure 退路分支]
     E[Experiments 实验场]
@@ -157,7 +160,7 @@ flowchart TB
 
 ### 技术栈
 
-- 前端：React 18、Vite 5、TypeScript、TailwindCSS 3、Framer Motion、lucide-react
+- 前端：React 18、Vite 5、TypeScript、TailwindCSS 3、Framer Motion、lucide-react、three / @react-three/fiber / @react-three/drei（3D 推演空间，懒加载）
 - 后端：FastAPI、Pydantic、SQLite
 - 视觉：纸面手稿 / 红笔批注 / 脚注证据 / 版本印章
 - AI：可选 GLM-4-Flash（无 Key 时完全离线规则模式，演示可复现）
@@ -176,7 +179,7 @@ flowchart TB
 │  ├─ selftest.py
 │  └─ requirements.txt
 ├─ frontend/
-│  ├─ src/components/                        # Landing / Intake / Cockpit / Theater / Failure / Experiments / Journal / Method
+│  ├─ src/components/                        # Landing / Intake / Cockpit / DecisionSpace(3D) / Theater / Failure / Experiments / Journal / Method
 │  ├─ src/lib.ts
 │  └─ src/api.ts
 ├─ docs/
@@ -185,6 +188,16 @@ flowchart TB
 ```
 
 ---
+
+## 5.1 产品截图
+
+| 首页：一份尚未定稿的剧本 | 3D 推演：四条未来在同一个空间 |
+| --- | --- |
+| ![landing](docs/screenshots/landing_1280.png) | ![space](docs/screenshots/space_1440.png) |
+
+| 驾驶舱：档案板与 dossier | 选中分支：证据、时间线与开庭 |
+| --- | --- |
+| ![cockpit](docs/screenshots/cockpit_1280.png) | ![space selected](docs/screenshots/space_selected_1440.png) |
 
 ## 6. 快速开始
 

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { BookOpen, FlaskConical, GitBranch, RefreshCw, ScrollText } from 'lucide-react'
 import { api } from './api'
@@ -13,7 +13,9 @@ import Experiments from './components/Experiments'
 import Journal from './components/Journal'
 import Method from './components/Method'
 
-type View = 'landing' | 'intake' | 'cockpit' | 'theater' | 'failure' | 'experiments' | 'journal'
+const DecisionSpace = lazy(() => import('./components/DecisionSpace'))
+
+type View = 'landing' | 'intake' | 'cockpit' | 'space' | 'theater' | 'failure' | 'experiments' | 'journal'
 
 const TITLES: Record<View, string> = {
   landing: '未定稿',
@@ -249,7 +251,7 @@ export default function App() {
 
           {decision && (
             <nav className="no-scrollbar ml-auto hidden items-center gap-1 md:flex">
-              <NavButton active={view === 'cockpit' || view === 'failure'} onClick={() => setView('cockpit')} icon={GitBranch}>
+              <NavButton active={view === 'cockpit' || view === 'failure' || view === 'space'} onClick={() => setView('cockpit')} icon={GitBranch}>
                 驾驶舱
               </NavButton>
               <NavButton active={view === 'theater'} onClick={() => navigate('theater')} icon={BookOpen}>
@@ -289,7 +291,7 @@ export default function App() {
         {decision && (
           <div className="grid grid-cols-4 gap-1 border-t border-paper/10 px-3 pb-2 pt-1 md:hidden">
             <MobileNavButton
-              active={view === 'cockpit' || view === 'failure'}
+              active={view === 'cockpit' || view === 'failure' || view === 'space'}
               onClick={() => setView('cockpit')}
               icon={GitBranch}
             >
@@ -334,8 +336,28 @@ export default function App() {
               onJournal={() => setView('journal')}
               onChoose={choose}
               onExport={exportDraft}
+              onSpace={() => setView('space')}
               busy={busy}
             />
+          )}
+          {view === 'space' && decision && (
+            <Suspense
+              fallback={
+                <div className="py-24 text-center font-mono text-[11px] tracking-[0.2em] text-paper/40">
+                  LOADING DECISION SPACE…
+                </div>
+              }
+            >
+              <DecisionSpace
+                decision={decision}
+                selected={selected}
+                onSelect={setSelected}
+                onTheater={openTheater}
+                onExperiments={openExperiments}
+                onBack={() => setView('cockpit')}
+                busy={busy}
+              />
+            </Suspense>
           )}
           {view === 'theater' && decision && theater && (
             <Theater
