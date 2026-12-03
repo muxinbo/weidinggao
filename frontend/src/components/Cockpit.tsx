@@ -1,20 +1,219 @@
-import { useMemo, useState } from 'react'
-import { motion } from 'framer-motion'
+import { useMemo, useState } from 'react';
 import {
-  AlertTriangle,
   ArrowRight,
-  CheckCircle2,
+  BookOpen,
+  Check,
   ChevronDown,
+  CornerDownRight,
   Download,
-  FileText,
   FlaskConical,
   Gavel,
-  GitBranch,
-  ScrollText,
-} from 'lucide-react'
-import type { Decision, Dimension, Option } from '../types'
-import { assumptionById, assumptionState, cn, evidenceById, optionById, pct } from '../lib'
-import { ConfidenceBar, CostBars, EvidenceItem, InkRule, QuoteBlock, SectionTitle, Stamp, Stat, Timeline } from './ui'
+  X,
+} from 'lucide-react';
+import type { Decision, Evidence, Option } from '../types';
+import {
+  assumptionById,
+  assumptionState,
+  cn,
+  evidenceById,
+  optionById,
+  pct,
+} from '../lib';
+import {
+  ConfidenceBar,
+  CostBars,
+  EvidenceItem,
+  InkRule,
+  Stamp,
+  Timeline,
+} from './ui';
+
+type Props = {
+  decision: Decision;
+  selected: string | null;
+  onSelect: (id: string) => void;
+  onTheater: (id: string) => void;
+  onFailure: (id: string) => void;
+  onExperiments: (id?: string) => void;
+  onJournal: () => void;
+  onChoose: (id: string) => void;
+  onExport: () => void;
+  busy?: boolean;
+};
+
+const TILTS = ['sm:-rotate-1', 'sm:rotate-1', 'sm:rotate-[.6deg]', 'sm:-rotate-[.6deg]'];
+
+const ASSUMPTION_TONE: Record<string, string> = {
+  confirmed: 'text-moss',
+  refuted: 'text-red',
+  partial: 'text-brass',
+};
+
+function CaseStat({ label, value, hint }: { label: string; value: string | number; hint: string }) {
+  return (
+    <div className="sheet px-2 py-2 sm:px-3 sm:py-2.5">
+      <div className="label-xs text-[9px] text-ink/45 sm:text-[10px]">{label}</div>
+      <div className="mt-0.5 flex items-baseline gap-1">
+        <span className="font-serif text-base leading-none text-ink sm:text-xl">{value}</span>
+        <span className="hidden text-[10px] text-ink/45 sm:inline">{hint}</span>
+      </div>
+    </div>
+  );
+}
+
+function BranchCard({
+  option,
+  index,
+  dimensions,
+  active,
+  fit,
+  onOpen,
+  onTheater,
+  onFailure,
+  onExperiments,
+}: {
+  option: Option;
+  index: number;
+  dimensions: Decision['scenario']['dimensions'];
+  active: boolean;
+  fit?: number;
+  onOpen: () => void;
+  onTheater: () => void;
+  onFailure: () => void;
+  onExperiments: () => void;
+}) {
+  return (
+    <article
+      onClick={onOpen}
+      className={cn(
+        'group relative cursor-pointer sheet dossier p-4 transition duration-300 sm:p-5',
+        TILTS[index % TILTS.length],
+        active
+          ? 'z-10 -translate-y-1 ring-2 ring-red/70 shadow-sheet-lg'
+          : 'hover:-translate-y-1 hover:shadow-sheet-lg',
+      )}
+    >
+      <span className="pin absolute left-1/2 top-0 -translate-x-1/2 -translate-y-1/2" />
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2">
+            <span className="font-mono text-[11px] tracking-[.2em] text-ink/45">0{index + 1}</span>
+            <span className="h-2 w-2 rounded-full" style={{ background: option.color }} />
+            <span className="label-xs truncate text-ink/45">{option.label}</span>
+          </div>
+          <h3 className="mt-1 font-serif text-[21px] leading-tight text-ink sm:text-[23px]">
+            {option.short}
+          </h3>
+        </div>
+        {typeof fit === 'number' && (
+          <span className="stamp stamp-red shrink-0 px-2 py-1 font-mono text-[10px]">
+            匹配 {Math.round(fit)}%
+          </span>
+        )}
+      </div>
+
+      <p className="mt-2 line-clamp-2 text-[12.5px] leading-relaxed text-ink/65">{option.tagline}</p>
+
+      <div className="mt-3 flex items-center gap-1.5">
+        {option.timeline.map((node, i) => (
+          <div key={`${node.period}-${i}`} className="min-w-0 flex-1">
+            <div
+              className="h-1 rounded-full"
+              style={{ background: i === 0 ? option.color : `${option.color}38` }}
+            />
+            <div className="mt-1 truncate text-center font-mono text-[9px] text-ink/45">
+              {node.period}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="mt-3">
+        <CostBars option={option} dimensions={dimensions} compact />
+      </div>
+
+      <div className="mt-3 flex items-center justify-between border-t border-ink/10 pt-2">
+        <div className="flex items-center gap-3">
+          <button
+            onClick={(event) => {
+              event.stopPropagation();
+              onTheater();
+            }}
+            className="label-xs text-ink/55 transition hover:text-red"
+          >
+            开庭
+          </button>
+          <button
+            onClick={(event) => {
+              event.stopPropagation();
+              onFailure();
+            }}
+            className="label-xs text-ink/55 transition hover:text-red"
+          >
+            退路
+          </button>
+          <button
+            onClick={(event) => {
+              event.stopPropagation();
+              onExperiments();
+            }}
+            className="label-xs text-ink/55 transition hover:text-red"
+          >
+            实验
+          </button>
+        </div>
+        <ArrowRight className="h-4 w-4 text-ink/30 transition group-hover:translate-x-0.5 group-hover:text-red" />
+      </div>
+    </article>
+  );
+}
+
+function AssumptionRow({ decision, id }: { decision: Decision; id: string }) {
+  const [open, setOpen] = useState(false);
+  const assumption = assumptionById(decision, id);
+  if (!assumption) return null;
+  const state = assumptionState(decision, id);
+  const confidence = state?.confidence ?? assumption.confidence;
+  const status = state?.status ?? 'open';
+  const tone = ASSUMPTION_TONE[status] ?? 'text-ink/40';
+  const statusLabel =
+    status === 'confirmed'
+      ? '已验证'
+      : status === 'refuted'
+        ? '已推翻'
+        : status === 'partial'
+          ? '部分修正'
+          : '待验证';
+
+  return (
+    <div className="border-b border-ink/10 pb-2 last:border-0 last:pb-0">
+      <button
+        onClick={() => setOpen((value) => !value)}
+        className="flex w-full items-start gap-2 text-left"
+      >
+        <ChevronDown
+          className={cn('mt-0.5 h-3.5 w-3.5 shrink-0 text-ink/35 transition', open && 'rotate-180')}
+        />
+        <span className="line-clamp-3 flex-1 text-[12.5px] leading-snug text-ink/75">
+          {assumption.text}
+        </span>
+        <span className={cn('shrink-0 font-mono text-[10px]', tone)}>{pct(confidence)}</span>
+      </button>
+      <div className="mt-1 pl-5">
+        <ConfidenceBar value={confidence} />
+        <div className="mt-1 flex items-center justify-between">
+          <span className={cn('font-mono text-[9px] uppercase tracking-wider', tone)}>{statusLabel}</span>
+          <span className="font-mono text-[9px] text-ink/35">{assumption.category}</span>
+        </div>
+        {open && (
+          <p className="mt-1.5 border-l border-red/30 pl-2 text-[11px] leading-relaxed text-ink/50">
+            推翻条件 · {assumption.falsifier}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
 
 export default function Cockpit({
   decision,
@@ -27,460 +226,478 @@ export default function Cockpit({
   onChoose,
   onExport,
   busy,
-}: {
-  decision: Decision
-  selected: string | null
-  onSelect: (id: string) => void
-  onTheater: (id: string) => void
-  onFailure: (id: string) => void
-  onExperiments: (id?: string) => void
-  onJournal: () => void
-  onChoose: (id: string) => void
-  onExport: () => void
-  busy?: boolean
-}) {
-  const scenario = decision.scenario
-  const current = optionById(decision, selected) ?? scenario.options[0]
-  const currentFit = decision.state.fit_scores?.[current.id]
-  const cl = decision.state.clarity
-  const done = decision.state.experiments.filter((e) => e.status === 'done').length
-  const total = decision.state.experiments.length
-  const chosen = optionById(decision, decision.state.chosen_option)
-  const [showAllEvidence, setShowAllEvidence] = useState(false)
+}: Props) {
+  const scenario = decision.scenario;
+  const state = decision.state;
+  const versionLabel = decision.version?.startsWith('v') ? decision.version : `v${decision.version}`;
+  const current = optionById(decision, selected) ?? scenario.options[0];
+  const currentFit = state.fit_scores?.[current.id];
+  const chosen = state.chosen_option ? optionById(decision, state.chosen_option) : undefined;
+  const clarity = state.clarity;
+  const done = state.experiments.filter((experiment) => experiment.status === 'done').length;
+  const total = state.experiments.length;
+  const tested = state.assumptions.filter((assumption) =>
+    ['confirmed', 'refuted', 'partial'].includes(assumption.status ?? ''),
+  ).length;
 
+  const lookup = useMemo(() => (id: string) => evidenceById(decision, id), [decision]);
+  const experimentById = useMemo(
+    () => new Map(scenario.experiments.map((experiment) => [experiment.id, experiment])),
+    [scenario],
+  );
   const branchEvidence = useMemo(() => {
-    const ids = new Set<string>()
-    current.timeline.forEach((t) => t.evidence.forEach((id) => ids.add(id)))
-    return Array.from(ids).map((id) => evidenceById(decision, id)).filter(Boolean)
-  }, [current, decision])
+    const ids = new Set<string>();
+    current.timeline.forEach((node) => node.evidence.forEach((id) => ids.add(id)));
+    return Array.from(ids)
+      .map((id) => lookup(id))
+      .filter((evidence): evidence is Evidence => Boolean(evidence));
+  }, [current, lookup]);
+
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [showAllEvidence, setShowAllEvidence] = useState(false);
+  const [showAllAssumptions, setShowAllAssumptions] = useState(false);
+
+  const optionIndex = scenario.options.findIndex((option) => option.id === current.id);
+  const openBranch = (id: string) => {
+    onSelect(id);
+    setDrawerOpen(true);
+  };
+
+  const clarityParts = clarity
+    ? [
+        { label: '假设验证', value: clarity.parts.assumption, max: 30 },
+        { label: '实验完成', value: clarity.parts.experiment, max: 30 },
+        { label: '证据覆盖', value: clarity.parts.evidence, max: 15 },
+        { label: '退路准备', value: clarity.parts.failure, max: 15 },
+        { label: '选择清晰', value: clarity.parts.choice, max: 10 },
+      ]
+    : [];
+
+  const visibleAssumptions = showAllAssumptions
+    ? scenario.assumptions
+    : scenario.assumptions.slice(0, 3);
+  const visibleEvidence = showAllEvidence ? scenario.evidence : scenario.evidence.slice(0, 3);
 
   return (
-    <div className="mx-auto max-w-7xl px-5 py-8 sm:px-8">
-      <motion.header
-        initial={false}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4 }}
-        className="grid gap-6 lg:grid-cols-[1.35fr_.65fr] lg:items-end"
-      >
-        <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Stamp tone="red">决策稿 · {decision.version}</Stamp>
-            <span className="chip">排练中</span>
-            <span className="chip">{scenario.deadline_label} · {scenario.deadline}</span>
-            <span className="chip">{scenario.reversibility_label.split('：')[0]}</span>
-          </div>
-          <h1 className="mt-4 text-balance text-3xl leading-tight sm:text-5xl">{scenario.title}</h1>
-          <p className="mt-2 max-w-2xl text-sm leading-7 text-ink-soft">
-            {scenario.subtitle} · {decision.profile.school} · {decision.profile.major} · {decision.profile.year}
-          </p>
-          <div className="mt-4">
-            <QuoteBlock cite="你在排练开始前写下的话">{scenario.opening}</QuoteBlock>
-          </div>
-        </div>
+    <div className="relative">
+      <div className="stage-light pointer-events-none absolute inset-x-0 top-0 h-[520px]" />
 
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-2">
-          <Stat label="分支" value={scenario.options.length} hint="条未来路径" />
-          <Stat label="证据" value={scenario.evidence.length} hint="条可追溯来源" />
-          <Stat label="实验" value={`${done}/${total}`} hint="已完成" />
-          <Stat label="假设" value={`${cl?.tested ?? 0}/${scenario.assumptions.length}`} hint="已验证 / 总数" />
-        </div>
-      </motion.header>
+      <div className="relative mx-auto max-w-[1440px] px-4 pb-16 pt-4 sm:px-6 sm:pt-6 lg:px-8">
+        <header className="flex flex-wrap items-start justify-between gap-6">
+          <div className="min-w-0 max-w-3xl">
+            <div className="flex flex-wrap items-center gap-3">
+              <Stamp>CASE 001</Stamp>
+              <span className="font-mono text-[10px] tracking-[.2em] text-paper/45">决策稿 · {versionLabel}</span>
+              <span className="chip-dark">排练中</span>
+            </div>
 
-      <InkRule className="my-7" />
+            <h1 className="mt-3 text-balance font-serif text-3xl leading-[1.16] text-paper sm:text-4xl lg:text-[50px]">
+              {scenario.title}
+            </h1>
+            <p className="mt-2 text-sm text-paper/55">{scenario.subtitle}</p>
 
-      <div className="grid gap-8 lg:grid-cols-[1.55fr_.85fr]">
-        <div>
-          <SectionTitle
-            eyebrow="第一幕 · 四条未来"
-            title="先不选，先把每条路看清楚。"
-            desc="点击任意分支展开完整时间线。每个判断都带着证据脚注，每个角色都标注了“模拟视角”。"
-            right={
-              <span className="label-xs hidden sm:block">点击卡片 · 展开推演</span>
-            }
-          />
+            <div className="mt-3 flex flex-wrap gap-1.5">
+              <span className="sheet px-2 py-1 font-mono text-[10px] text-ink/70 sm:px-3 sm:py-1.5 sm:text-[11px]">
+                截止 · {scenario.deadline_label}
+              </span>
+              <span className="sheet px-2 py-1 font-mono text-[10px] text-ink/70 sm:px-3 sm:py-1.5 sm:text-[11px]">
+                可逆性 · {scenario.reversibility_label}
+              </span>
+            </div>
 
-          <div className="grid gap-3 sm:grid-cols-2">
-            {scenario.options.map((option, index) => (
-              <BranchCard
-                key={option.id}
-                option={option}
-                index={index}
-                dimensions={scenario.dimensions}
-                active={option.id === current.id}
-                fit={decision.state.fit_scores?.[option.id]}
-                onSelect={() => onSelect(option.id)}
-                onTheater={() => onTheater(option.id)}
-                onFailure={() => onFailure(option.id)}
-                onExperiments={() => onExperiments(option.id)}
-              />
-            ))}
+            <div className="mt-4 hidden max-w-xl border-l-2 border-red/60 pl-4 sm:block">
+              <p className="font-serif text-[14.5px] leading-relaxed text-paper/80">“{scenario.opening}”</p>
+              <div className="mt-1 font-mono text-[10px] uppercase tracking-[.2em] text-paper/35">
+                OPENING NOTE
+              </div>
+            </div>
           </div>
 
-          <div id="branch-detail" className="mt-8">
+          <div className="grid w-full grid-cols-4 gap-1.5 sm:w-auto sm:grid-cols-2 sm:gap-2">
+            <CaseStat label="分支" value={scenario.options.length} hint="条未来" />
+            <CaseStat label="证据" value={scenario.evidence.length} hint="张卡片" />
+            <CaseStat label="实验" value={`${done}/${total}`} hint="已完成" />
+            <CaseStat label="假设" value={`${tested}/${scenario.assumptions.length}`} hint="已验证" />
+          </div>
+        </header>
+
+        <InkRule className="my-4 opacity-30 sm:my-5" />
+
+        <div className="grid gap-6 xl:grid-cols-[1.55fr_.78fr]">
+          <section className="min-w-0">
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
-                <div className="label-xs">正在展开 · {current.short}</div>
-                <h3 className="mt-1 text-2xl leading-tight">{current.label}</h3>
-                {typeof currentFit === 'number' && (
-                  <div className="mt-1.5">
-                    <span className="chip text-[10px]">与你价值观匹配 {currentFit}%</span>
-                  </div>
-                )}
+                <div className="label text-red-soft/80">第一幕 · 四条未来</div>
+                <h2 className="mt-1 font-serif text-2xl text-paper sm:text-3xl">先不选，先把每条路看清楚。</h2>
+                <p className="mt-1 text-xs text-paper/45">
+                  点击任意档案，翻开这条路上的时间线、代价与证据。
+                </p>
               </div>
+              <span className="label hidden text-paper/30 sm:block">RED STRING / CASE BOARD</span>
+            </div>
+
+            <div className="relative mt-4">
+              <svg
+                className="pointer-events-none absolute inset-0 hidden h-full w-full sm:block"
+                viewBox="0 0 100 100"
+                preserveAspectRatio="none"
+                aria-hidden="true"
+              >
+                {[
+                  [25, 25],
+                  [75, 25],
+                  [25, 75],
+                  [75, 75],
+                ].map(([x, y]) => (
+                  <line
+                    key={`${x}-${y}`}
+                    x1={x}
+                    y1={y}
+                    x2="50"
+                    y2="50"
+                    stroke="#C1272D"
+                    strokeWidth="0.5"
+                    strokeDasharray="1.5 1.2"
+                    opacity="0.7"
+                    vectorEffect="non-scaling-stroke"
+                  />
+                ))}
+                <circle cx="50" cy="50" r="1.1" fill="#C1272D" opacity="0.8" />
+              </svg>
+
+              <div className="relative grid gap-4 sm:grid-cols-2">
+                {scenario.options.map((option, index) => (
+                  <BranchCard
+                    key={option.id}
+                    option={option}
+                    index={index}
+                    dimensions={scenario.dimensions}
+                    active={option.id === current.id}
+                    fit={state.fit_scores?.[option.id]}
+                    onOpen={() => openBranch(option.id)}
+                    onTheater={() => onTheater(option.id)}
+                    onFailure={() => onFailure(option.id)}
+                    onExperiments={() => onExperiments(option.id)}
+                  />
+                ))}
+              </div>
+            </div>
+
+            {clarity && (
+              <div className="sheet mt-6 p-4 sm:p-5">
+                <div className="flex flex-wrap items-end justify-between gap-3">
+                  <div>
+                    <div className="label-xs text-ink/45">决策清晰度</div>
+                    <div className="mt-1 flex items-baseline gap-2">
+                      <span className="font-serif text-4xl leading-none text-ink">{clarity.score}</span>
+                      <span className="text-sm text-ink/40">/ 100</span>
+                    </div>
+                  </div>
+                  <p className="max-w-md text-[11.5px] leading-relaxed text-ink/50">
+                    清晰度不是正确率，而是你把多少假设变成了可验证的事实。
+                  </p>
+                </div>
+                <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-ink/10">
+                  <div
+                    className="h-full rounded-full bg-red transition-all duration-500"
+                    style={{ width: `${clarity.score}%` }}
+                  />
+                </div>
+                <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-5">
+                  {clarityParts.map((part) => (
+                    <div key={part.label}>
+                      <div className="flex items-center justify-between font-mono text-[10px] text-ink/45">
+                        <span>{part.label}</span>
+                        <span>
+                          {part.value}/{part.max}
+                        </span>
+                      </div>
+                      <div className="mt-1 h-1 overflow-hidden rounded-full bg-ink/10">
+                        <div
+                          className="h-full rounded-full bg-ink/55"
+                          style={{ width: `${Math.min(100, (part.value / part.max) * 100)}%` }}
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </section>
+
+          <aside className="min-w-0 space-y-3">
+            <div className="sheet p-4">
+              <div className="flex items-center justify-between gap-2">
+                <span className="label-xs text-ink/45">当前选择</span>
+                <Stamp tone={chosen ? 'moss' : 'red'}>{chosen ? '已落笔' : '未落笔'}</Stamp>
+              </div>
+              {chosen ? (
+                <>
+                  <div className="mt-2 font-serif text-xl text-ink">{chosen.short}</div>
+                  <p className="mt-1 text-[12px] leading-relaxed text-ink/55">{chosen.tagline}</p>
+                  <button onClick={onJournal} className="btn-ghost mt-3 w-full">
+                    查看决策日志
+                    <ArrowRight className="h-4 w-4" />
+                  </button>
+                </>
+              ) : (
+                <>
+                  <p className="mt-2 text-[12.5px] leading-relaxed text-ink/60">
+                    还没有落笔。先去实验场，或直接选择一条路——但先看清楚它的代价。
+                  </p>
+                  <button
+                    onClick={() => setDrawerOpen(true)}
+                    className="btn-ghost mt-3 w-full"
+                  >
+                    打开当前档案
+                    <ArrowRight className="h-4 w-4" />
+                  </button>
+                </>
+              )}
+            </div>
+
+            <div className="sheet p-4">
+              <div className="flex items-center justify-between">
+                <span className="label-xs text-ink/45">假设面板</span>
+                <span className="font-mono text-[10px] text-ink/40">
+                  {tested}/{scenario.assumptions.length}
+                </span>
+              </div>
+              <div className="mt-2 space-y-2">
+                {visibleAssumptions.map((assumption) => (
+                  <AssumptionRow key={assumption.id} decision={decision} id={assumption.id} />
+                ))}
+              </div>
+              {scenario.assumptions.length > 3 && (
+                <button
+                  onClick={() => setShowAllAssumptions((value) => !value)}
+                  className="mt-2 font-mono text-[10px] uppercase tracking-wider text-ink/45 hover:text-red"
+                >
+                  {showAllAssumptions ? '收起' : `查看全部 ${scenario.assumptions.length} 条`}
+                </button>
+              )}
+            </div>
+
+            <div className="sheet p-4">
+              <div className="flex items-center justify-between">
+                <span className="label-xs text-ink/45">证据账本</span>
+                <span className="font-mono text-[10px] text-ink/40">{scenario.evidence.length}</span>
+              </div>
+              <div className="mt-2 space-y-2">
+                {visibleEvidence.map((evidence) => (
+                  <div key={evidence.id} className="border-b border-ink/10 pb-2 last:border-0 last:pb-0">
+                    <div className="line-clamp-2 text-[12px] leading-snug text-ink/75">{evidence.claim}</div>
+                    <div className="mt-1 font-mono text-[9px] text-ink/40">
+                      {evidence.source} · {evidence.date}
+                    </div>
+                  </div>
+                ))}
+              </div>
+              {scenario.evidence.length > 3 && (
+                <button
+                  onClick={() => setShowAllEvidence((value) => !value)}
+                  className="mt-2 font-mono text-[10px] uppercase tracking-wider text-ink/45 hover:text-red"
+                >
+                  {showAllEvidence ? '收起' : '查看全部'}
+                </button>
+              )}
+            </div>
+
+            <div className="sheet p-4">
+              <div className="flex items-center justify-between">
+                <span className="label-xs text-ink/45">实验场</span>
+                <span className="font-mono text-[10px] text-ink/40">
+                  {done}/{total}
+                </span>
+              </div>
+              <div className="mt-2 space-y-1.5">
+                {state.experiments.slice(0, 3).map((experimentState) => {
+                  const experiment = experimentById.get(experimentState.id);
+                  return (
+                    <div
+                      key={experimentState.id}
+                      className={cn(
+                        'flex items-center gap-2 text-[11.5px] leading-snug',
+                        experimentState.status === 'done' ? 'text-ink/35 line-through' : 'text-ink/70',
+                      )}
+                    >
+                      <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-red/60" />
+                      <span className="truncate">{experiment?.title ?? experimentState.id}</span>
+                    </div>
+                  );
+                })}
+              </div>
+              <div className="mt-2 h-1 overflow-hidden rounded-full bg-ink/10">
+                <div
+                  className="h-full rounded-full bg-moss"
+                  style={{ width: `${total ? (done / total) * 100 : 0}%` }}
+                />
+              </div>
+              <button onClick={() => onExperiments(current.id)} className="btn-ghost mt-3 w-full">
+                去实验场
+                <FlaskConical className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              <button onClick={onJournal} className="btn-ink">
+                <BookOpen className="h-4 w-4" />
+                日志
+              </button>
+              <button onClick={onExport} className="btn-ghost">
+                <Download className="h-4 w-4" />
+                导出
+              </button>
+            </div>
+          </aside>
+        </div>
+
+        <div className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-paper/10 pt-5">
+          <p className="font-serif text-lg text-paper/55">
+            这不是终稿。下一版，等你带着实验结果回来。
+          </p>
+          <span className="font-mono text-[10px] uppercase tracking-[.25em] text-paper/30">
+            未定稿 · {versionLabel}
+          </span>
+        </div>
+      </div>
+
+      {drawerOpen && current && (
+        <div className="fixed inset-0 z-40">
+          <div
+            className="absolute inset-0 bg-stage/80 backdrop-blur-sm"
+            onClick={() => setDrawerOpen(false)}
+            aria-hidden="true"
+          />
+          <aside className="absolute right-0 top-0 h-full w-full max-w-[560px] overflow-y-auto border-l border-ink/20 bg-paper text-ink shadow-2xl animate-[fade-up_.25s_ease-out]">
+            <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-ink/15 bg-paper/95 px-5 py-4 backdrop-blur">
+              <div className="min-w-0">
+                <div className="label-xs text-ink/45">
+                  档案 · 0{optionIndex + 1} / {current.label}
+                </div>
+                <h2 className="mt-1 truncate font-serif text-2xl text-ink">{current.short}</h2>
+                <div className="mt-1 flex flex-wrap items-center gap-2 font-mono text-[10px] text-ink/50">
+                  <span>{current.label}</span>
+                  {typeof currentFit === 'number' && <span>· 匹配 {Math.round(currentFit)}%</span>}
+                </div>
+              </div>
+              <button
+                onClick={() => setDrawerOpen(false)}
+                className="shrink-0 rounded-full border border-ink/15 p-2 text-ink/60 transition hover:bg-ink/5"
+                aria-label="关闭档案"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="space-y-6 p-5">
               <div className="flex flex-wrap gap-2">
-                <button onClick={() => onTheater(current.id)} className="btn-ghost text-xs">
-                  <Gavel className="h-3.5 w-3.5" />
+                <button className="btn-red" onClick={() => onTheater(current.id)}>
+                  <Gavel className="h-4 w-4" />
                   开庭
                 </button>
-                <button onClick={() => onFailure(current.id)} className="btn-ghost text-xs">
-                  <AlertTriangle className="h-3.5 w-3.5" />
+                <button className="btn-ink" onClick={() => onFailure(current.id)}>
+                  <CornerDownRight className="h-4 w-4" />
                   如果失败
                 </button>
-                <button onClick={() => onChoose(current.id)} disabled={busy} className="btn-red text-xs">
-                  <CheckCircle2 className="h-3.5 w-3.5" />
+                <button className="btn-ghost" onClick={() => onExperiments(current.id)}>
+                  <FlaskConical className="h-4 w-4" />
+                  实验
+                </button>
+                <button
+                  className="btn-ghost ml-auto"
+                  onClick={() => onChoose(current.id)}
+                  disabled={busy}
+                >
+                  <Check className="h-4 w-4" />
                   选择这条
                 </button>
               </div>
-            </div>
 
-            <div className="mt-4 card-paper p-5 sm:p-6">
-              <p className="text-[15px] leading-8 text-ink">{current.thesis}</p>
+              <div className="border-l-2 border-red/60 pl-4">
+                <p className="font-serif text-lg leading-relaxed text-ink/85">“{current.thesis}”</p>
+              </div>
 
-              {typeof currentFit === 'number' && (
-                <details className="mt-4 border border-ink/10 bg-paper/40 p-3">
-                  <summary className="cursor-pointer text-xs text-ink-soft">
-                    为什么是 {currentFit}%？展开匹配度拆解
-                  </summary>
-                  <div className="mt-2 space-y-1.5">
-                    {scenario.values.map((v) => {
-                      const weight = decision.profile.values?.[v.key] ?? v.weight
-                      const fitValue = current.value_fit?.[v.key] ?? 0.5
-                      return (
-                        <div key={v.key} className="flex items-center gap-2 text-[11px] text-ink-soft">
-                          <span className="w-12">{v.label}</span>
-                          <span className="w-16 font-mono text-[10px] text-ink-faint">权重 {pct(weight)}</span>
-                          <div className="h-1.5 flex-1 bg-ink/10">
-                            <div className="h-full bg-blue/70" style={{ width: `${Math.round(fitValue * 100)}%` }} />
-                          </div>
-                          <span className="w-16 text-right font-mono text-[10px] text-ink-faint">契合 {pct(fitValue)}</span>
+              <section>
+                <div className="label-xs text-ink/45">匹配度拆解</div>
+                <div className="mt-2 space-y-2">
+                  {scenario.values.map((value) => {
+                    const weight = decision.profile.values?.[value.key] ?? value.weight;
+                    const fitValue = current.value_fit?.[value.key] ?? 0.5;
+                    return (
+                      <div key={value.key}>
+                        <div className="flex items-center justify-between font-mono text-[10px] text-ink/50">
+                          <span>
+                            {value.label} · 权重 {pct(weight)}
+                          </span>
+                          <span>{pct(fitValue)}</span>
                         </div>
-                      )
-                    })}
-                  </div>
-                  <p className="mt-2 text-[10px] leading-relaxed text-ink-faint">
-                    匹配度 = 各价值观权重 × 该路径契合度 的加权平均。它不是“正确答案”，只反映这条路径有多像你。
-                  </p>
-                </details>
-              )}
-
-              <div className="mt-6 grid gap-8 lg:grid-cols-[1.2fr_.8fr]">
-                <div>
-                  <div className="label-xs mb-3">四年时间线</div>
-                  <Timeline
-                    nodes={current.timeline}
-                    color={current.color}
-                    evidenceLookup={(id) => evidenceById(decision, id)}
-                  />
-                </div>
-
-                <div className="space-y-6">
-                  <div>
-                    <div className="label-xs mb-2">代价与收益</div>
-                    <CostBars option={current} dimensions={scenario.dimensions} />
-                  </div>
-
-                  <div>
-                    <div className="label-xs mb-2 text-moss">你可能得到</div>
-                    <ul className="space-y-1.5 text-sm text-ink-soft">
-                      {current.gains.map((g) => (
-                        <li key={g} className="flex gap-2">
-                          <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-moss" />
-                          {g}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-
-                  <div>
-                    <div className="label-xs mb-2 text-red">你需要接受</div>
-                    <ul className="space-y-1.5 text-sm text-ink-soft">
-                      {current.tradeoffs.map((t) => (
-                        <li key={t} className="flex gap-2">
-                          <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-red" />
-                          {t}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                </div>
-              </div>
-
-              <div className="mt-6 border-t border-ink/15 pt-4">
-                <div className="label-xs mb-2">本条分支的证据脚注</div>
-                <div className="grid gap-x-8 sm:grid-cols-2">
-                  {branchEvidence.map((ev, i) => ev && <EvidenceItem key={ev.id} evidence={ev} index={i} />)}
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <aside className="space-y-6">
-          {chosen && (
-            <div className="card-paper-sm border-red/40 p-4">
-              <div className="flex items-center justify-between">
-                <span className="label-xs">当前选择</span>
-                <Stamp tone="red">已落笔</Stamp>
-              </div>
-              <div className="mt-2 text-sm font-semibold">{chosen.label}</div>
-              <p className="mt-1 text-xs leading-relaxed text-ink-soft">
-                这不是终稿。去做一个实验，再回来修改它。
-              </p>
-            </div>
-          )}
-
-          <div className="card-paper-sm p-4">
-            <div className="flex items-center justify-between">
-              <span className="label-xs">决策清晰度</span>
-              <span className="font-mono text-[10px] text-ink-faint">不是正确率</span>
-            </div>
-            <div className="mt-1 flex items-end gap-2">
-              <span className="font-serif text-4xl leading-none">{cl?.score ?? 0}</span>
-              <span className="pb-1 text-[10px] text-ink-faint">/ 100</span>
-            </div>
-            <div className="mt-2 h-1.5 w-full bg-ink/10">
-              <div className="h-full bg-red transition-all duration-500" style={{ width: `${cl?.score ?? 0}%` }} />
-            </div>
-            <div className="mt-3 space-y-1.5 text-[11px] text-ink-soft">
-              {[
-                ['假设验证', `${cl?.tested ?? 0}/${cl?.total_assumptions ?? scenario.assumptions.length}`],
-                ['实验完成', `${cl?.done ?? 0}/${cl?.total_experiments ?? scenario.experiments.length}`],
-                ['证据覆盖', `${scenario.evidence.length} 条`],
-                ['退路准备', `${scenario.options.filter((o) => o.failure_modes.length).length}/${scenario.options.length}`],
-                ['选择清晰', chosen ? '已落笔' : '未落笔'],
-              ].map(([label, value]) => (
-                <div key={label} className="flex items-center justify-between gap-2">
-                  <span>{label}</span>
-                  <span className="font-mono text-[10px] text-ink-faint">{value}</span>
-                </div>
-              ))}
-            </div>
-            <p className="mt-2 text-[10px] leading-relaxed text-ink-faint">
-              清晰度不是“正确率”，而是“你还有多少没验证”。
-            </p>
-          </div>
-
-          <div className="card-paper-sm p-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <GitBranch className="h-4 w-4 text-red" />
-                <span className="label-xs">假设面板</span>
-              </div>
-              <span className="font-mono text-[10px] text-ink-faint">{scenario.assumptions.length} 条</span>
-            </div>
-            <p className="mt-1 text-[11px] leading-relaxed text-ink-faint">
-              每条假设都有置信度和推翻条件。实验会改变它们。
-            </p>
-            <div className="mt-3 divide-y divide-ink/10">
-              {scenario.assumptions.map((a) => (
-                <AssumptionRow key={a.id} decision={decision} assumptionId={a.id} />
-              ))}
-            </div>
-          </div>
-
-          <div className="card-paper-sm p-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <ScrollText className="h-4 w-4 text-blue" />
-                <span className="label-xs">证据账本</span>
-              </div>
-              <span className="font-mono text-[10px] text-ink-faint">{scenario.evidence.length} 条</span>
-            </div>
-            <div className="mt-2">
-              {(showAllEvidence ? scenario.evidence : scenario.evidence.slice(0, 3)).map((ev, i) => (
-                <EvidenceItem key={ev.id} evidence={ev} index={i} />
-              ))}
-            </div>
-            <button onClick={() => setShowAllEvidence((v) => !v)} className="mt-2 text-[11px] text-blue underline underline-offset-4">
-              {showAllEvidence ? '收起' : `查看全部 ${scenario.evidence.length} 条`}
-            </button>
-          </div>
-
-          <div className="card-paper-sm p-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <FlaskConical className="h-4 w-4 text-moss" />
-                <span className="label-xs">实验场</span>
-              </div>
-              <span className="font-mono text-[10px] text-ink-faint">{done}/{total}</span>
-            </div>
-            <div className="mt-2 h-1.5 w-full bg-ink/10">
-              <div className="h-full bg-moss transition-all duration-500" style={{ width: `${total ? (done / total) * 100 : 0}%` }} />
-            </div>
-            <div className="mt-3 space-y-2">
-              {scenario.experiments.slice(0, 3).map((e) => {
-                const st = decision.state.experiments.find((x) => x.id === e.id)
-                return (
-                  <div key={e.id} className="flex items-start gap-2 text-xs">
-                    <span>{e.icon}</span>
-                    <div className="min-w-0 flex-1">
-                      <div className={cn('truncate', st?.status === 'done' ? 'text-ink-faint line-through' : 'text-ink')}>
-                        {e.title}
+                        <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-ink/10">
+                          <div
+                            className="h-full rounded-full bg-blue"
+                            style={{ width: `${fitValue * 100}%` }}
+                          />
+                        </div>
                       </div>
-                      <div className="text-[10px] text-ink-faint">{e.cost} · {e.deadline}</div>
-                    </div>
-                    {st?.status === 'done' && <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-moss" />}
+                    );
+                  })}
+                </div>
+              </section>
+
+              <section>
+                <div className="label-xs text-ink/45">四年时间线</div>
+                <div className="mt-3">
+                  <Timeline nodes={current.timeline} color={current.color} evidenceLookup={lookup} />
+                </div>
+              </section>
+
+              <section>
+                <div className="label-xs text-ink/45">代价与收益</div>
+                <div className="mt-2">
+                  <CostBars option={current} dimensions={scenario.dimensions} />
+                </div>
+                <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <div className="label-xs text-moss">得到</div>
+                    <ul className="mt-1.5 space-y-1.5">
+                      {current.gains.map((gain) => (
+                        <li key={gain} className="flex gap-2 text-[12px] leading-snug text-ink/70">
+                          <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-moss" />
+                          {gain}
+                        </li>
+                      ))}
+                    </ul>
                   </div>
-                )
-              })}
+                  <div>
+                    <div className="label-xs text-red">放弃</div>
+                    <ul className="mt-1.5 space-y-1.5">
+                      {current.tradeoffs.map((tradeoff) => (
+                        <li key={tradeoff} className="flex gap-2 text-[12px] leading-snug text-ink/70">
+                          <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-red" />
+                          {tradeoff}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+              </section>
+
+              <section>
+                <div className="label-xs text-ink/45">证据脚注</div>
+                <div className="mt-2 space-y-2">
+                  {branchEvidence.map((evidence, index) => (
+                    <EvidenceItem key={evidence.id} evidence={evidence} index={index + 1} />
+                  ))}
+                </div>
+              </section>
+
+              <div className="border-t border-ink/10 pt-3 text-[11px] text-ink/45">
+                这是排练，不是判决。你可以随时改稿。
+              </div>
             </div>
-            <button onClick={() => onExperiments(current.id)} className="mt-3 text-[11px] text-blue underline underline-offset-4">
-              去实验场 →
-            </button>
-          </div>
-
-          <div className="space-y-2">
-            <button onClick={onJournal} className="btn-ghost w-full text-xs">
-              <FileText className="h-3.5 w-3.5" />
-              查看决策日志
-            </button>
-            <button onClick={onExport} className="btn-ghost w-full text-xs">
-              <Download className="h-3.5 w-3.5" />
-              导出决策稿（Markdown）
-            </button>
-          </div>
-        </aside>
-      </div>
-
-      <div className="mt-12 border-t border-ink/15 pt-6 text-center">
-        <p className="font-serif text-xl text-ink-soft">这不是终稿。下一版，等你带着实验结果回来。</p>
-        <p className="mt-2 text-xs text-ink-faint">未定稿 · {decision.version}</p>
-      </div>
-    </div>
-  )
-}
-
-function BranchCard({
-  option,
-  index,
-  dimensions,
-  active,
-  fit,
-  onSelect,
-  onTheater,
-  onFailure,
-  onExperiments,
-}: {
-  option: Option
-  index: number
-  dimensions: Dimension[]
-  active: boolean
-  fit?: number
-  onSelect: () => void
-  onTheater: () => void
-  onFailure: () => void
-  onExperiments: () => void
-}) {
-  return (
-    <div
-      onClick={onSelect}
-      className={cn(
-        'group relative cursor-pointer border bg-[#F8F4EA] p-4 transition duration-200',
-        active ? 'border-red shadow-paper' : 'border-ink/15 shadow-paper-sm hover:-translate-y-0.5 hover:border-ink/30',
-      )}
-    >
-      <div className="flex items-start justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <span className="font-mono text-[10px] text-ink-faint">0{index + 1}</span>
-          <span className="h-2 w-2 rounded-full" style={{ backgroundColor: option.color }} />
-          <span className="text-sm font-semibold">{option.short}</span>
-        </div>
-        <div className="flex flex-col items-end gap-1">
-          {active && <span className="text-[9px] uppercase tracking-[0.16em] text-red">正在推演</span>}
-          {typeof fit === 'number' && <span className="chip text-[9px]">匹配 {fit}%</span>}
-        </div>
-      </div>
-
-      <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-ink-soft">{option.tagline}</p>
-
-      <div className="mt-3 flex items-center gap-1">
-        {option.timeline.map((t, i) => (
-          <div key={t.period} className="flex flex-1 items-center gap-1">
-            <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: i === 0 ? option.color : '#17151233' }} />
-            {i < option.timeline.length - 1 && <span className="h-px flex-1 bg-ink/15" />}
-          </div>
-        ))}
-      </div>
-      <div className="mt-1 flex justify-between text-[9px] text-ink-faint">
-        {option.timeline.map((t) => (
-          <span key={t.period}>{t.period}</span>
-        ))}
-      </div>
-
-      <div className="mt-3">
-        <CostBars option={option} dimensions={dimensions} compact />
-      </div>
-
-      <div className="mt-3 flex flex-wrap gap-1.5 border-t border-ink/10 pt-3">
-        <button
-          onClick={(e) => {
-            e.stopPropagation()
-            onTheater()
-          }}
-          className="btn-quiet text-[11px]"
-        >
-          <Gavel className="h-3 w-3" />
-          开庭
-        </button>
-        <button
-          onClick={(e) => {
-            e.stopPropagation()
-            onFailure()
-          }}
-          className="btn-quiet text-[11px]"
-        >
-          <AlertTriangle className="h-3 w-3" />
-          如果失败
-        </button>
-        <button
-          onClick={(e) => {
-            e.stopPropagation()
-            onExperiments()
-          }}
-          className="btn-quiet text-[11px]"
-        >
-          <FlaskConical className="h-3 w-3" />
-          实验
-        </button>
-      </div>
-    </div>
-  )
-}
-
-function AssumptionRow({ decision, assumptionId }: { decision: Decision; assumptionId: string }) {
-  const [open, setOpen] = useState(false)
-  const a = assumptionById(decision, assumptionId)
-  const st = assumptionState(decision, assumptionId)
-  if (!a) return null
-  const conf = st?.confidence ?? a.confidence
-  return (
-    <div className="py-2.5">
-      <button onClick={() => setOpen((v) => !v)} className="w-full text-left">
-        <div className="flex items-start justify-between gap-2">
-          <span className="text-[11px] leading-relaxed text-ink">{a.text}</span>
-          <ChevronDown className={cn('mt-0.5 h-3 w-3 shrink-0 text-ink-faint transition', open && 'rotate-180')} />
-        </div>
-        <div className="mt-1.5 flex items-center gap-2">
-          <ConfidenceBar value={conf} />
-          <span className="w-8 text-right font-mono text-[10px] text-ink-faint">{pct(conf)}</span>
-        </div>
-      </button>
-      {open && (
-        <div className="mt-2 text-[10px] leading-relaxed text-ink-faint">
-          <span className="text-red">推翻条件 · </span>
-          {a.falsifier}
+          </aside>
         </div>
       )}
     </div>
-  )
+  );
 }

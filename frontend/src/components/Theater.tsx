@@ -53,8 +53,9 @@ export default function Theater({
   }
 
   return (
-    <div className="mx-auto max-w-7xl px-5 py-8 sm:px-8">
-      <button onClick={onBack} className="btn-quiet mb-6 -ml-2">
+    <div className="relative mx-auto max-w-7xl px-5 py-8 sm:px-8">
+      <div className="stage-light pointer-events-none absolute inset-x-0 top-0 h-[380px]" />
+      <button onClick={onBack} className="btn-ghost-dark mb-6 -ml-2">
         <ArrowLeft className="h-4 w-4" />
         回到驾驶舱
       </button>
@@ -66,19 +67,21 @@ export default function Theater({
             <span className="chip">模拟视角 · 不是事实</span>
             <span className="chip">{data.option.short}</span>
           </div>
-          <h1 className="mt-4 text-3xl leading-tight sm:text-4xl">让四个声音，在同一张桌子上说话。</h1>
-          <p className="mt-2 max-w-2xl text-sm leading-7 text-ink-soft">
+          <h1 className="mt-4 text-balance font-serif text-3xl leading-tight text-paper sm:text-4xl">
+            让四个声音，在同一张桌子上说话。
+          </h1>
+          <p className="mt-2 max-w-2xl text-sm leading-7 text-paper/55">
             导师、招聘官、父母、未来的你——每个角色都带着自己的立场和证据。点击任意一句话，查看它背后的来源与置信度。
           </p>
         </div>
-        <button onClick={() => onExperiments(data.option.id)} className="btn-red shrink-0">
+        <button onClick={() => onExperiments(data.option.id)} className="btn-seal shrink-0">
           去实验场验证
           <ArrowRight className="h-4 w-4" />
         </button>
       </div>
 
-      <div className="mt-6 border-l-2 border-red/40 pl-4 text-sm leading-relaxed text-ink-soft">
-        <span className="font-semibold text-red">使用说明 · </span>
+      <div className="mt-6 max-w-3xl border-l-2 border-red/50 pl-4 text-sm leading-relaxed text-paper/65">
+        <span className="font-semibold text-red-soft">使用说明 · </span>
         {data.option.thesis}
       </div>
 
@@ -89,8 +92,12 @@ export default function Theater({
             initial={false}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.35, delay: index * 0.06 }}
-            className="card-paper relative p-5"
+            className={cn(
+              'sheet relative p-5 transition duration-300 hover:-translate-y-0.5 hover:shadow-sheet-lg',
+              index % 2 ? 'sm:rotate-[.4deg]' : 'sm:-rotate-[.4deg]',
+            )}
           >
+            <span className="pin absolute left-1/2 top-0 -translate-x-1/2 -translate-y-1/2" />
             <div className="absolute right-3 top-3">
               <span className="text-[9px] uppercase tracking-[0.18em] text-ink-faint">模拟视角</span>
             </div>
@@ -157,13 +164,13 @@ export default function Theater({
       </div>
 
       {counterfactual && (
-        <div className="mt-8 border border-blue/30 bg-blue/[0.04] p-5 sm:p-6">
+        <div className="sheet mt-8 border-l-4 border-blue/60 p-5 sm:p-6">
           <div className="flex flex-wrap items-center gap-2">
             <Stamp tone="blue">反事实</Stamp>
             <span className="chip">不是事实 · 用来抵抗幸存者偏差</span>
           </div>
-          <h2 className="mt-3 font-serif text-2xl">另一条路上的你</h2>
-          <p className="mt-2 max-w-3xl text-sm leading-7 text-ink-soft">
+          <h2 className="mt-3 font-serif text-2xl text-ink">另一条路上的你</h2>
+          <p className="mt-2 max-w-3xl text-sm leading-7 text-ink/65">
             如果你选了「{counterfactual.short}」，你可能会得到：{counterfactual.gains[0]}。但也要接受：
             {counterfactual.tradeoffs[0]}。
           </p>
@@ -180,7 +187,7 @@ export default function Theater({
         </div>
       )}
 
-      <div className="mt-8 card-paper p-5 sm:p-6">
+      <div className="sheet mt-8 p-5 sm:p-6">
         <div className="flex items-center gap-2">
           <MessageCircle className="h-4 w-4 text-red" />
           <span className="label-xs">追问 · 让角色继续说话</span>
@@ -229,8 +236,8 @@ export default function Theater({
         )}
       </div>
 
-      <div className="mt-6 flex items-start gap-2 border border-ink/15 bg-paper-2/40 p-3 text-[11px] leading-relaxed text-ink-soft">
-        <ShieldQuestion className="mt-0.5 h-3.5 w-3.5 shrink-0 text-blue" />
+      <div className="mt-6 flex items-start gap-2 border border-paper/10 bg-paper/[0.03] p-3 text-[11px] leading-relaxed text-paper/45">
+        <ShieldQuestion className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brass-soft" />
         <p>
           所有角色均为<strong>模拟视角</strong>，不是事实，也不代表任何真实个人。每句话要么可以追溯到证据，要么明确标注为经验/叙事判断。最终选择权在你。
         </p>

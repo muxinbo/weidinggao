@@ -37,8 +37,9 @@ export default function Experiments({
   }
 
   return (
-    <div className="mx-auto max-w-7xl px-5 py-8 sm:px-8">
-      <button onClick={onBack} className="btn-quiet mb-6 -ml-2">
+    <div className="relative mx-auto max-w-7xl px-5 py-8 sm:px-8">
+      <div className="stage-light pointer-events-none absolute inset-x-0 top-0 h-[380px]" />
+      <button onClick={onBack} className="btn-ghost-dark mb-6 -ml-2">
         <ArrowLeft className="h-4 w-4" />
         回到驾驶舱
       </button>
@@ -50,16 +51,16 @@ export default function Experiments({
             <span className="chip">最小成本 · 最大信息</span>
             <span className="chip">{done}/{experiments.length} 已完成</span>
           </div>
-          <h1 className="mt-4 text-3xl leading-tight sm:text-5xl">
+          <h1 className="mt-4 text-balance font-serif text-3xl leading-tight text-paper sm:text-5xl">
             不要现在赌四年，
             <br />
             先花两周验证一个假设。
           </h1>
-          <p className="mt-3 max-w-2xl text-sm leading-7 text-ink-soft">
+          <p className="mt-3 max-w-2xl text-sm leading-7 text-paper/55">
             每个实验都对应一条假设。完成它，决策稿会更新置信度，并留下一条可回看的日志。
           </p>
         </div>
-        <div className="border border-ink/15 bg-[#F8F4EA] p-4">
+        <div className="sheet p-4">
           <div className="label-xs">实验进度</div>
           <div className="mt-2 flex items-end justify-between">
             <span className="font-serif text-4xl">{done}</span>
@@ -72,18 +73,20 @@ export default function Experiments({
         </div>
       </div>
 
-      <div className="mt-6 flex flex-wrap gap-1.5 border-b border-ink/15 pb-3">
+      <div className="mt-6 flex flex-wrap gap-1.5 border-b border-paper/10 pb-3">
         {decision.scenario.options.map((o) => (
           <button
             key={o.id}
             onClick={() => setActiveOption(o.id)}
             className={cn(
               'border px-3 py-1.5 text-xs transition',
-              activeOption === o.id ? 'border-red bg-red/5 text-red' : 'border-ink/15 text-ink-soft hover:border-ink/30',
+              activeOption === o.id
+                ? 'border-red/60 bg-red/10 text-red-soft'
+                : 'border-paper/15 text-paper/55 hover:border-paper/30 hover:text-paper/80',
             )}
           >
             {o.short}
-            <span className="ml-2 font-mono text-[10px] text-ink-faint">
+            <span className="ml-2 font-mono text-[10px] text-paper/35">
               {o.experiment_ids.length}
             </span>
           </button>
@@ -105,7 +108,7 @@ export default function Experiments({
                 initial={false}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.3, delay: index * 0.04 }}
-                className={cn('card-paper p-5', isDone && 'bg-[#F3EFE2]')}
+                className={cn('sheet p-5', isDone && 'opacity-80')}
               >
                 <div className="flex items-start gap-3">
                   <div className="flex h-10 w-10 shrink-0 items-center justify-center border border-ink/15 bg-paper/60 text-lg">
@@ -199,7 +202,7 @@ export default function Experiments({
         </div>
 
         <aside className="space-y-4">
-          <div className="card-paper-sm p-4">
+          <div className="sheet p-4">
             <div className="flex items-center gap-2">
               <FlaskConical className="h-4 w-4 text-moss" />
               <span className="label-xs">实验会改变什么</span>
@@ -209,7 +212,7 @@ export default function Experiments({
             </p>
           </div>
 
-          <div className="card-paper-sm p-4">
+          <div className="sheet p-4">
             <div className="label-xs mb-2">当前假设</div>
             <div className="space-y-2.5">
               {decision.scenario.assumptions.map((a) => {
@@ -227,7 +230,7 @@ export default function Experiments({
             </div>
           </div>
 
-          <div className="border border-ink/15 bg-paper-2/40 p-4 text-xs leading-relaxed text-ink-soft">
+          <div className="sheet p-4 text-xs leading-relaxed text-ink/65">
             <span className="font-semibold text-red">原则 · </span>
             实验不是“证明我是对的”，而是“花最少的钱，知道自己错在哪”。
           </div>

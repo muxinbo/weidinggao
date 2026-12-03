@@ -225,27 +225,27 @@ export default function App() {
 
   if (loading) {
     return (
-      <div className="grid min-h-screen place-items-center">
+      <div className="grid min-h-screen place-items-center bg-stage text-paper">
         <div className="text-center">
           <div className="serif text-2xl">未定稿</div>
-          <div className="mt-2 text-xs text-ink-faint">正在铺开稿纸…</div>
+          <div className="mt-2 text-xs text-paper/40">正在铺开稿纸…</div>
         </div>
       </div>
     )
   }
 
   return (
-    <div className="min-h-screen">
-      <header className="no-print sticky top-0 z-30 border-b border-ink/15 bg-paper/85 backdrop-blur">
+    <div className="min-h-screen bg-stage text-paper">
+      <header className="no-print sticky top-0 z-30 border-b border-paper/10 bg-stage/85 backdrop-blur">
         <div className="mx-auto flex max-w-7xl items-center gap-3 px-5 py-3 sm:px-8">
           <button
             onClick={() => (decision ? setView('cockpit') : setView('landing'))}
             className="flex shrink-0 items-baseline gap-1.5 whitespace-nowrap"
           >
-            <span className="serif text-xl font-semibold tracking-tight">未定稿</span>
+            <span className="serif text-xl font-semibold tracking-tight text-paper">未定稿</span>
             <span className="h-1.5 w-1.5 rounded-full bg-red" />
           </button>
-          <span className="hidden text-[10px] uppercase tracking-[0.2em] text-ink-faint sm:inline">DRAFT</span>
+          <span className="hidden text-[10px] uppercase tracking-[0.2em] text-brass/60 sm:inline">DRAFT</span>
 
           {decision && (
             <nav className="no-scrollbar ml-auto hidden items-center gap-1 md:flex">
@@ -267,18 +267,18 @@ export default function App() {
           <div className="ml-auto flex items-center gap-2">
             {decision ? (
               <>
-                <span className="hidden font-mono text-[10px] text-ink-faint sm:inline">{decision.version}</span>
-                <button onClick={restart} className="btn-quiet text-xs">
+                <span className="hidden font-mono text-[10px] text-paper/40 sm:inline">{decision.version}</span>
+                <button onClick={restart} className="inline-flex items-center gap-1 px-2 py-1.5 text-xs text-paper/50 transition hover:text-paper">
                   <RefreshCw className="h-3.5 w-3.5" />
                   <span className="hidden sm:inline">重新开始</span>
                 </button>
               </>
             ) : (
               <>
-                <button onClick={startDemo} disabled={busy} className="btn-quiet text-xs">
+                <button onClick={startDemo} disabled={busy} className="px-2 py-1.5 text-xs text-paper/55 transition hover:text-paper">
                   看示例
                 </button>
-                <button onClick={startIntake} className="btn-ink text-xs">
+                <button onClick={startIntake} className="btn-paper text-xs">
                   开始排练
                 </button>
               </>
@@ -287,7 +287,7 @@ export default function App() {
         </div>
 
         {decision && (
-          <div className="grid grid-cols-4 gap-1 border-t border-ink/10 px-3 pb-2 pt-1 md:hidden">
+          <div className="grid grid-cols-4 gap-1 border-t border-paper/10 px-3 pb-2 pt-1 md:hidden">
             <MobileNavButton
               active={view === 'cockpit' || view === 'failure'}
               onClick={() => setView('cockpit')}
@@ -308,7 +308,7 @@ export default function App() {
         )}
 
         {error && (
-          <div className="border-t border-red/20 bg-red/5 px-5 py-2 text-xs text-red sm:px-8">
+          <div className="border-t border-red/30 bg-red/10 px-5 py-2 text-xs text-red-soft sm:px-8">
             {error}
             <button onClick={() => setError(null)} className="ml-2 underline underline-offset-2">
               关闭
@@ -373,12 +373,12 @@ export default function App() {
         </div>
       </main>
 
-      <div className="no-print mx-auto max-w-7xl px-5 pb-6 text-[10px] text-ink-faint sm:px-8">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-ink/10 pt-3">
+      <div className="no-print mx-auto max-w-7xl px-5 pb-6 text-[10px] text-paper/35 sm:px-8">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-paper/10 pt-3">
           <span>未定稿 · {TITLES[view]} · 所有角色与推演均为模拟视角，不构成事实或专业建议。</span>
           <button
             onClick={() => setMethodOpen(true)}
-            className="underline underline-offset-4 transition hover:text-red"
+            className="underline underline-offset-4 transition hover:text-red-soft"
           >
             方法与边界
           </button>
@@ -391,7 +391,7 @@ export default function App() {
         <motion.div
           initial={false}
           animate={{ opacity: 1, y: 0 }}
-          className="fixed bottom-5 left-1/2 z-50 -translate-x-1/2 border border-ink/20 bg-ink px-4 py-2 text-xs text-paper shadow-paper"
+          className="fixed bottom-5 left-1/2 z-50 -translate-x-1/2 border border-paper/20 bg-paper px-4 py-2 text-xs text-ink shadow-sheet"
         >
           {toast}
         </motion.div>
@@ -416,7 +416,7 @@ function NavButton({
       onClick={onClick}
       className={cn(
         'inline-flex shrink-0 items-center gap-1.5 border-b-2 px-2.5 py-2 text-xs transition',
-        active ? 'border-red text-red' : 'border-transparent text-ink-soft hover:text-ink',
+        active ? 'border-red text-red-soft' : 'border-transparent text-paper/50 hover:text-paper',
       )}
     >
       <Icon className="h-3.5 w-3.5" />
@@ -441,7 +441,7 @@ function MobileNavButton({
       onClick={onClick}
       className={cn(
         'flex flex-col items-center gap-1 rounded border py-1.5 text-[10px] transition',
-        active ? 'border-red/30 bg-red/5 text-red' : 'border-transparent text-ink-soft hover:bg-ink/5',
+        active ? 'border-red/40 bg-red/10 text-red-soft' : 'border-transparent text-paper/45 hover:bg-paper/5',
       )}
     >
       <Icon className="h-4 w-4" />

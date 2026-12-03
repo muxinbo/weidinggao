@@ -20,8 +20,9 @@ export default function Journal({
   const total = decision.state.experiments.length
 
   return (
-    <div className="mx-auto max-w-7xl px-5 py-8 sm:px-8">
-      <button onClick={onBack} className="btn-quiet mb-6 -ml-2">
+    <div className="relative mx-auto max-w-7xl px-5 py-8 sm:px-8">
+      <div className="stage-light pointer-events-none absolute inset-x-0 top-0 h-[380px]" />
+      <button onClick={onBack} className="btn-ghost-dark mb-6 -ml-2">
         <ArrowLeft className="h-4 w-4" />
         回到驾驶舱
       </button>
@@ -33,12 +34,14 @@ export default function Journal({
             <span className="chip">{decision.version}</span>
             <span className="chip">{decision.state.journal.length} 条修订</span>
           </div>
-          <h1 className="mt-4 text-3xl leading-tight sm:text-5xl">一份稿子的修订记录。</h1>
-          <p className="mt-2 max-w-2xl text-sm leading-7 text-ink-soft">
+          <h1 className="mt-4 text-balance font-serif text-3xl leading-tight text-paper sm:text-5xl">
+            一份稿子的修订记录。
+          </h1>
+          <p className="mt-2 max-w-2xl text-sm leading-7 text-paper/55">
             每一次实验、每一次选择，都会留下痕迹。几个月后回看，你会知道是哪条证据改变了你的想法。
           </p>
         </div>
-        <button onClick={onExport} className="btn-ghost shrink-0 text-xs">
+        <button onClick={onExport} className="btn-ghost-dark shrink-0 text-xs">
           <Download className="h-3.5 w-3.5" />
           导出 Markdown
         </button>
@@ -46,30 +49,31 @@ export default function Journal({
 
       <div className="mt-8 grid gap-8 lg:grid-cols-[1.4fr_.6fr]">
         <div>
-          <div className="label-xs mb-3">修订时间线</div>
-          <div className="relative space-y-0 border-l border-ink/20 pl-5">
-            {decision.state.journal.map((entry, i) => (
-              <JournalRow key={entry.id} entry={entry} index={i} decision={decision} />
-            ))}
+          <div className="sheet p-5 sm:p-6">
+            <div className="label-xs mb-3">修订时间线</div>
+            <div className="relative space-y-0 border-l border-ink/20 pl-5">
+              {decision.state.journal.map((entry, i) => (
+                <JournalRow key={entry.id} entry={entry} index={i} decision={decision} />
+              ))}
+            </div>
+            {decision.state.journal.length === 0 && (
+              <p className="mt-3 text-sm text-ink/50">还没有修订。去完成一个实验，让稿子开始变化。</p>
+            )}
           </div>
 
-          {decision.state.journal.length === 0 && (
-            <p className="text-sm text-ink-faint">还没有修订。去完成一个实验，让稿子开始变化。</p>
-          )}
-
-          <div className="mt-8 flex flex-wrap gap-2">
-            <button onClick={onExperiments} className="btn-red text-xs">
+          <div className="mt-6 flex flex-wrap gap-2">
+            <button onClick={onExperiments} className="btn-seal text-xs">
               <FlaskConical className="h-3.5 w-3.5" />
               去实验场
             </button>
-            <button onClick={onBack} className="btn-ghost text-xs">
+            <button onClick={onBack} className="btn-ghost-dark text-xs">
               回到驾驶舱
             </button>
           </div>
         </div>
 
         <aside className="space-y-4">
-          <div className="card-paper-sm p-4">
+          <div className="sheet p-4">
             <div className="flex items-center justify-between">
               <span className="label-xs">当前状态</span>
               <span className="font-mono text-[10px] text-ink-faint">{decision.version}</span>
@@ -94,7 +98,7 @@ export default function Journal({
             </div>
           </div>
 
-          <div className="card-paper-sm p-4">
+          <div className="sheet p-4">
             <div className="label-xs mb-3">假设校准</div>
             <div className="space-y-3">
               {decision.scenario.assumptions.map((a) => {
@@ -124,7 +128,7 @@ export default function Journal({
             </div>
           </div>
 
-          <div className="border border-ink/15 bg-paper-2/40 p-4 text-xs leading-relaxed text-ink-soft">
+          <div className="sheet p-4 text-xs leading-relaxed text-ink/65">
             <span className="font-semibold text-red">下一步 · </span>
             {chosen
               ? '带着一个实验回来，看看这条选择是否还站得住。'

@@ -93,7 +93,7 @@ export default function Intake({
           transition={{ duration: 0.45 }}
           className="card-paper relative p-5 sm:p-7"
         >
-          <div className="absolute -right-2 -top-2 hidden sm:block">
+          <div className="absolute right-5 top-4 hidden sm:block">
             <Stamp tone="blue">v0.1 草稿</Stamp>
           </div>
 
