@@ -688,6 +688,9 @@ export default function Cockpit({
 
               <section>
                 <div className="label-xs text-ink/45">匹配度拆解</div>
+                <p className="mt-1 text-[10px] leading-relaxed text-ink/40">
+                  匹配度按你在排练前设定的价值观权重计算；不是成功率，也不是对你的评分。
+                </p>
                 <div className="mt-2 space-y-2">
                   {scenario.values.map((value) => {
                     const weight = decision.profile.values?.[value.key] ?? value.weight;

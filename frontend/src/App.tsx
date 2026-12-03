@@ -537,6 +537,8 @@ function NavButton({
   return (
     <button
       onClick={onClick}
+      type="button"
+      aria-current={active ? 'page' : undefined}
       className={cn(
         'inline-flex shrink-0 items-center gap-1.5 border-b-2 px-2.5 py-2 text-xs transition',
         active ? 'border-red text-red-soft' : 'border-transparent text-paper/50 hover:text-paper',
@@ -562,6 +564,8 @@ function MobileNavButton({
   return (
     <button
       onClick={onClick}
+      type="button"
+      aria-current={active ? 'page' : undefined}
       className={cn(
         'flex flex-col items-center gap-1 rounded border py-1.5 text-[10px] transition',
         active ? 'border-red/40 bg-red/10 text-red-soft' : 'border-transparent text-paper/45 hover:bg-paper/5',

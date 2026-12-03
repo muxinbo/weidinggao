@@ -487,6 +487,11 @@ function SelectedPanel({
           <div className="mt-1 font-mono text-[10px] text-ink/45">
             {branch.option.id.startsWith('custom_') ? '待验证' : `匹配 ${branch.fit}%`} · {branch.option.label}
           </div>
+          {!branch.option.id.startsWith('custom_') && (
+            <div className="mt-1 text-[10px] leading-relaxed text-ink/40">
+              匹配度按你在排练前设定的价值观权重计算，不是成功率。
+            </div>
+          )}
         </div>
         <button onClick={onClose} className="text-ink/40 transition hover:text-ink" aria-label="关闭">
           <X className="h-4 w-4" />
@@ -568,7 +573,7 @@ export default function DecisionSpace({ decision, onSelect, onTheater, onExperim
 
   return (
     <div
-      className="fixed inset-0 z-40 overflow-hidden bg-[#05070A] text-paper"
+      className="fixed inset-0 z-40 overflow-hidden bg-[#05070A] text-paper md:top-14"
       role="region"
       aria-label="3D 决策空间：拖拽旋转，点击任意分支查看时间线、证据与代价"
     >
