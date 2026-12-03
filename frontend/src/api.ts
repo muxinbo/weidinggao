@@ -1,10 +1,14 @@
 import type {
   CustomOptionPayload,
+  CustomScenarioPayload,
   Decision,
   Experiment,
   FailureResponse,
   Meta,
   PathDraft,
+  LetterResponse,
+  Scenario,
+  TheaterAnswer,
   TheaterResponse,
 } from './types'
 
@@ -30,16 +34,21 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 export const api = {
   meta: () => request<Meta>('/api/meta'),
-  assistPath: (idea: string) =>
+  assistPath: (idea: string, evidence?: { id: string; claim: string }[]) =>
     request<PathDraft>('/api/assist/path', {
       method: 'POST',
-      body: JSON.stringify({ idea }),
+      body: JSON.stringify({ idea, evidence }),
     }),
   demo: (reset = false) => request<Decision>(`/api/demo${reset ? '?reset=true' : ''}`),
-  createDecision: (profile?: unknown, scenarioId?: string) =>
+  createDecision: (profile?: unknown, scenarioId?: string, scenario?: Scenario) =>
     request<Decision>('/api/decisions', {
       method: 'POST',
-      body: JSON.stringify({ profile, scenario_id: scenarioId }),
+      body: JSON.stringify({ profile, scenario_id: scenarioId, scenario }),
+    }),
+  createCustomScenario: (payload: CustomScenarioPayload) =>
+    request<{ scenario: Scenario }>('/api/scenarios/custom', {
+      method: 'POST',
+      body: JSON.stringify(payload),
     }),
   getDecision: (id: string) => request<Decision>(`/api/decisions/${id}`),
   addCustomOption: (id: string, payload: CustomOptionPayload) =>
@@ -51,6 +60,15 @@ export const api = {
     request<TheaterResponse>(`/api/decisions/${id}/theater`, {
       method: 'POST',
       body: JSON.stringify({ option_id: optionId }),
+    }),
+  theaterAsk: (id: string, optionId: string, question: string) =>
+    request<TheaterAnswer>(`/api/decisions/${id}/theater/ask`, {
+      method: 'POST',
+      body: JSON.stringify({ option_id: optionId, question }),
+    }),
+  explain: (id: string) =>
+    request<LetterResponse>(`/api/decisions/${id}/explain`, {
+      method: 'POST',
     }),
   failure: (id: string, optionId: string) =>
     request<FailureResponse>(`/api/decisions/${id}/failure`, {

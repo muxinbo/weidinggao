@@ -1,15 +1,26 @@
+from collections import defaultdict
 from contextlib import asynccontextmanager
 from pathlib import Path
+import time
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import assist, engine
+from . import assist, custom_scenario, engine
 from .config import LLM_ENABLED, LLM_MODEL, STATIC_DIR
 from .db import dumps, get_conn, init_db, loads
-from .models import ChooseRequest, CreateDecision, CustomOptionRequest, ExperimentComplete, OptionRequest, PathIdea
+from .models import (
+    ChooseRequest,
+    CreateDecision,
+    CustomOptionRequest,
+    CustomScenarioRequest,
+    ExperimentComplete,
+    OptionRequest,
+    PathIdea,
+    TheaterAskRequest,
+)
 
 DEMO_ID = "demo_major_transfer"
 
@@ -24,11 +35,28 @@ app = FastAPI(title="未定稿 Draft", version="0.1.0", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=[
+        "https://weidinggao.onrender.com",
+        "http://127.0.0.1:8000",
+        "http://localhost:8000",
+        "http://127.0.0.1:5173",
+        "http://localhost:5173",
+    ],
     allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+_hits: dict[str, list[float]] = defaultdict(list)
+
+
+def _rate_limit(key: str, limit: int = 12, window: int = 60) -> None:
+    now = time.time()
+    queue = _hits[key]
+    queue[:] = [stamp for stamp in queue if now - stamp < window]
+    if len(queue) >= limit:
+        raise HTTPException(status_code=429, detail="提问太频繁，请稍后再试")
+    queue.append(now)
 
 
 def save_decision(decision: dict) -> None:
@@ -77,7 +105,33 @@ def meta() -> dict:
 
 @app.post("/api/assist/path")
 async def assist_path(req: PathIdea) -> dict:
-    return await assist.assist_path(req.idea)
+    _rate_limit("assist:path", limit=20, window=60)
+    return await assist.assist_path(req.idea, req.evidence)
+
+
+@app.post("/api/scenarios/custom")
+async def create_custom_scenario(body: CustomScenarioRequest) -> dict:
+    _rate_limit("scenarios:custom", limit=6, window=60)
+    raw_options = [o.strip() for o in (body.options or []) if o and o.strip()][:4]
+    if raw_options:
+        ideas = [
+            {
+                "label": o,
+                "thesis": f"你写下的路径：{o}。先把它拆成四个可验证的阶段，而不是一次性押注。",
+                "tradeoffs": ["信息仍然不足", "需要自己承担验证成本"],
+            }
+            for o in raw_options
+        ]
+    else:
+        ideas = await assist.generate_options(body.title, body.context)
+    scenario = custom_scenario.build_custom_scenario(
+        body.title,
+        body.context,
+        body.deadline,
+        body.reversibility,
+        ideas,
+    )
+    return {"scenario": scenario}
 
 
 @app.get("/api/demo")
@@ -97,7 +151,7 @@ def demo(reset: bool = False) -> dict:
 @app.post("/api/decisions")
 def create_decision(body: CreateDecision) -> dict:
     profile = body.profile.model_dump() if body.profile else None
-    decision = engine.new_decision(profile, scenario_id=body.scenario_id)
+    decision = engine.new_decision(profile, scenario_id=body.scenario_id, custom_scenario=body.scenario)
     save_decision(decision)
     return decision
 
@@ -118,6 +172,39 @@ def get_theater(decision_id: str, body: OptionRequest) -> dict:
         raise HTTPException(status_code=404, detail="option not found")
     save_decision(decision)
     return result
+
+
+@app.post("/api/decisions/{decision_id}/theater/ask")
+async def theater_ask(decision_id: str, body: TheaterAskRequest) -> dict:
+    _rate_limit(f"ask:{decision_id}", limit=12, window=60)
+    decision = load_decision(decision_id)
+    try:
+        theater = engine.theater(decision, body.option_id)
+    except ValueError:
+        raise HTTPException(status_code=404, detail="option not found")
+    save_decision(decision)
+
+    evidence = []
+    for stakeholder in theater["stakeholders"]:
+        for statement in stakeholder.get("statements", []):
+            for item in statement.get("evidence_detail", []) or []:
+                if item.get("id") not in {e.get("id") for e in evidence}:
+                    evidence.append(item)
+    pack = {
+        "option": theater["option"]["label"],
+        "thesis": theater["option"].get("thesis", ""),
+        "stakeholders": [
+            {
+                "role": s.get("role"),
+                "stance": s.get("stance"),
+                "statements": [st.get("text") for st in s.get("statements", [])][:3],
+            }
+            for s in theater["stakeholders"]
+        ],
+        "evidence": evidence[:12],
+        "question": body.question,
+    }
+    return await assist.theater_answer(pack)
 
 
 @app.post("/api/decisions/{decision_id}/failure")
@@ -173,6 +260,13 @@ def add_custom_option(decision_id: str, body: CustomOptionRequest) -> dict:
         raise HTTPException(status_code=400, detail=str(exc))
     save_decision(decision)
     return decision
+
+
+@app.post("/api/decisions/{decision_id}/explain")
+async def explain(decision_id: str) -> dict:
+    _rate_limit(f"explain:{decision_id}", limit=6, window=60)
+    decision = load_decision(decision_id)
+    return await assist.explain_letter(decision)
 
 
 @app.get("/api/decisions/{decision_id}/export", response_class=PlainTextResponse)

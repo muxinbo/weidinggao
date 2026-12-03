@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
 import { ArrowLeft, ArrowRight, MessageCircle, ShieldQuestion } from 'lucide-react'
-import type { Decision, Statement, TheaterResponse } from '../types'
+import { api } from '../api'
+import type { Decision, TheaterAnswer, TheaterResponse } from '../types'
 import { cn, evidenceById, pct } from '../lib'
 import { Stamp } from './ui'
 
@@ -19,16 +20,10 @@ export default function Theater({
   onFailure?: (optionId: string) => void
 }) {
   const [question, setQuestion] = useState('')
-  const [answer, setAnswer] = useState<{ role: string; statement: Statement } | null>(null)
+  const [answer, setAnswer] = useState<TheaterAnswer | null>(null)
   const [expanded, setExpanded] = useState<string | null>(null)
-
-  const all = useMemo(
-    () =>
-      data.stakeholders.flatMap((s) =>
-        s.statements.map((st) => ({ stakeholder: s, statement: st })),
-      ),
-    [data],
-  )
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   const counterfactual = useMemo(() => {
     const others = decision.scenario.options.filter((o) => o.id !== data.option.id)
@@ -36,19 +31,23 @@ export default function Theater({
     return [...others].sort((a, b) => (fits[b.id] ?? 0) - (fits[a.id] ?? 0))[0] ?? null
   }, [decision, data])
 
-  const ask = (q: string) => {
+  const ask = async (q: string) => {
     const text = q.trim()
-    if (!text) return
-    setQuestion(text)
-    const keywords = ['后悔', '难', '实习', '基础', '稳定', '钱', '家庭', '时间', '失败', '科研', '代码', '转专业', '考研']
-    const hit =
-      all.find(({ statement }) => keywords.some((k) => text.includes(k) && (statement.text.includes(k) || statement.claim.includes(k)))) ??
-      all.find(({ statement }) => keywords.some((k) => text.includes(k) && statement.text.includes(k))) ??
-      null
-    if (hit) {
-      setAnswer({ role: hit.stakeholder.role, statement: hit.statement })
-    } else {
-      setAnswer({ role: '未定稿', statement: genericAnswer })
+    if (!text || loading) return
+    setLoading(true)
+    setError(null)
+    try {
+      const result = await api.theaterAsk(decision.id, data.option.id, text)
+      setAnswer(result)
+      setQuestion('')
+    } catch (e) {
+      setError(
+        '生成失败：' +
+          (e instanceof Error ? e.message : '请求失败') +
+          '。可以点已有台词看证据，或稍后重试。',
+      )
+    } finally {
+      setLoading(false)
     }
   }
 
@@ -194,7 +193,12 @@ export default function Theater({
         </div>
         <div className="mt-3 flex flex-wrap gap-2">
           {['最难的是什么？', '你后悔吗？', '现在开始晚不晚？', '钱和家庭怎么办？'].map((q) => (
-            <button key={q} onClick={() => ask(q)} className="chip transition hover:border-red hover:text-red">
+            <button
+              key={q}
+              onClick={() => void ask(q)}
+              disabled={loading}
+              className="chip transition hover:border-red hover:text-red disabled:opacity-40"
+            >
               {q}
             </button>
           ))}
@@ -203,35 +207,78 @@ export default function Theater({
           <input
             value={question}
             onChange={(e) => setQuestion(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && ask(question)}
+            onKeyDown={(e) => e.key === 'Enter' && void ask(question)}
             placeholder="问一个具体的问题，例如：转专业最难的课是什么？"
+            aria-label="向角色提问"
             className="flex-1 border border-ink/20 bg-paper/50 px-3 py-2 text-sm outline-none focus:border-red"
           />
-          <button onClick={() => ask(question)} className="btn-ink text-xs">
-            提问
+          <button
+            onClick={() => void ask(question)}
+            disabled={loading}
+            className="btn-ink text-xs disabled:opacity-40"
+            aria-label="发送提问"
+          >
+            {loading ? '翻证据…' : '提问'}
           </button>
         </div>
 
-        {answer && (
-          <div className="mt-4 border-l-2 border-red/50 bg-paper/60 p-3">
+        {loading && (
+          <div className="mt-4 border-l-2 border-red/40 bg-paper/50 p-3">
             <div className="flex items-center justify-between gap-2">
-              <span className="label-xs">{answer.role} · 回答</span>
+              <span className="label-xs">角色正在翻证据…</span>
               <span className="text-[9px] uppercase tracking-[0.16em] text-ink-faint">模拟视角</span>
             </div>
-            <p className="mt-2 text-sm leading-relaxed text-ink">{answer.statement.text}</p>
-            <div className="mt-2 flex flex-wrap items-center gap-2">
-              <span className="chip text-[10px]">{answer.statement.label}</span>
-              <span className="font-mono text-[10px] text-ink-faint">置信度 {pct(answer.statement.confidence)}</span>
+            <div className="mt-3 h-2.5 w-3/4 animate-pulse bg-ink/10" />
+            <div className="mt-2 h-2.5 w-1/2 animate-pulse bg-ink/10" />
+          </div>
+        )}
+
+        {error && (
+          <div className="mt-4 border-l-2 border-red/60 bg-red/5 p-3 text-[12px] leading-relaxed text-red">
+            {error}
+            <button onClick={() => void ask(question)} className="ml-2 underline underline-offset-2">
+              重试
+            </button>
+          </div>
+        )}
+
+        {answer && !loading && (
+          <div className="mt-4 border-l-2 border-red/50 bg-paper/60 p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="label-xs">{answer.role} · 回答</span>
+              <span className="text-[9px] uppercase tracking-[0.16em] text-ink-faint">
+                {answer.source === 'glm' ? '模型生成' : '离线降级'} · 模拟视角
+              </span>
             </div>
-            {(answer.statement.evidence_detail ?? []).length > 0 && (
-              <div className="mt-2 space-y-1">
-                {answer.statement.evidence_detail!.map((ev) => (
-                  <div key={ev.id} className="text-[10px] leading-relaxed text-ink-faint">
-                    [{ev.id}] {ev.claim} · {ev.source}
-                  </div>
+            <p className="mt-2 text-sm leading-relaxed text-ink">{answer.text}</p>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <span className="chip text-[10px]">
+                {answer.source === 'glm' ? 'GLM 生成' : '离线模板'}
+              </span>
+              <span className="font-mono text-[10px] text-ink-faint">
+                置信度 {pct(answer.confidence)}
+              </span>
+            </div>
+            {answer.claims.length > 0 && (
+              <ul className="mt-2 list-disc space-y-1 pl-4 text-[10px] leading-relaxed text-ink/55">
+                {answer.claims.map((claim, index) => (
+                  <li key={`${claim}-${index}`}>{claim}</li>
                 ))}
+              </ul>
+            )}
+            {answer.evidence_ids.length > 0 && (
+              <div className="mt-2 space-y-1">
+                {answer.evidence_ids.map((id) => {
+                  const evidence = evidenceById(decision, id)
+                  return (
+                    <div key={id} className="text-[10px] leading-relaxed text-ink-faint">
+                      [{id}] {evidence ? `${evidence.claim} · ${evidence.source}` : '证据未在档案中找到'}
+                    </div>
+                  )
+                })}
               </div>
             )}
+            {answer.note && <p className="mt-2 text-[10px] leading-relaxed text-ink/40">{answer.note}</p>}
           </div>
         )}
       </div>
@@ -246,10 +293,4 @@ export default function Theater({
   )
 }
 
-const genericAnswer: Statement = {
-  text: '这个问题目前没有足够的证据回答。与其让我猜，不如把它变成一个两周内能完成的实验：找一位真实的人聊 30 分钟，或者做一个小项目。',
-  claim: '没有证据时，应该去获取信息',
-  evidence: [],
-  confidence: 0.3,
-  label: '方法建议，不是事实',
-}
+

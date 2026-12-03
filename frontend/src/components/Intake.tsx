@@ -18,12 +18,14 @@ const DEFAULT: Profile = {
 export default function Intake({
   meta,
   onCreate,
+  onCustom,
   onDemo,
   onBack,
   loading,
 }: {
   meta: Meta | null
   onCreate: (profile: Profile, scenarioId: string) => void
+  onCustom: (profile: Profile) => void
   onDemo: () => void
   onBack: () => void
   loading: boolean
@@ -41,20 +43,23 @@ export default function Intake({
     if (next?.persona) setProfile(next.persona)
   }
 
+  const composedProfile = (): Profile => ({
+    ...profile,
+    values: {
+      interest: values.interest / 100,
+      stability: values.stability / 100,
+      income: values.income / 100,
+      freedom: values.freedom / 100,
+      impact: values.impact / 100,
+    },
+  })
+
   const submit = () => {
-    onCreate(
-      {
-        ...profile,
-        values: {
-          interest: values.interest / 100,
-          stability: values.stability / 100,
-          income: values.income / 100,
-          freedom: values.freedom / 100,
-          impact: values.impact / 100,
-        },
-      },
-      scenarioId,
-    )
+    onCreate(composedProfile(), scenarioId)
+  }
+
+  const openCustom = () => {
+    onCustom(composedProfile())
   }
 
   return (
@@ -108,6 +113,23 @@ export default function Intake({
                   )
                 })}
               </div>
+              <button
+                type="button"
+                onClick={openCustom}
+                className="mt-2 flex w-full items-start gap-3 border border-dashed border-brass/50 bg-brass/[0.06] p-3 text-left text-paper/75 transition hover:border-brass hover:bg-brass/10"
+              >
+                <PenLine className="mt-0.5 h-4 w-4 shrink-0 text-brass" />
+                <span className="min-w-0">
+                  <span className="flex items-center gap-2">
+                    <span className="font-mono text-[9px] tracking-[0.18em] text-brass">CASE 003</span>
+                    <span className="font-mono text-[9px] text-paper/35">自己写</span>
+                  </span>
+                  <span className="mt-1 block font-serif text-[13px] leading-snug text-paper">写我自己的决策</span>
+                  <span className="mt-1 block text-[11px] leading-5 text-paper/45">
+                    标题、背景、截止由你定；AI 起 4 条可验证的路
+                  </span>
+                </span>
+              </button>
             </div>
           )}
 

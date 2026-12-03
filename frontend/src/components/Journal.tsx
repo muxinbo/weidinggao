@@ -1,6 +1,8 @@
+import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { ArrowLeft, CheckCircle2, Download, FileText, FlaskConical, PenLine, TrendingDown, TrendingUp } from 'lucide-react'
-import type { Decision, JournalEntry, Quality } from '../types'
+import { api } from '../api'
+import type { Decision, JournalEntry, LetterResponse, Quality } from '../types'
 import { assumptionById, cn, formatDate, optionById, pct } from '../lib'
 import { ConfidenceBar, Stamp } from './ui'
 
@@ -32,6 +34,21 @@ export default function Journal({
   const done = decision.state.experiments.filter((e) => e.status === 'done').length
   const total = decision.state.experiments.length
   const quality = decision.state.quality
+  const [letter, setLetter] = useState<LetterResponse | null>(null)
+  const [letterBusy, setLetterBusy] = useState(false)
+  const [letterError, setLetterError] = useState<string | null>(null)
+
+  const writeLetter = async () => {
+    setLetterBusy(true)
+    setLetterError(null)
+    try {
+      setLetter(await api.explain(decision.id))
+    } catch (e) {
+      setLetterError(e instanceof Error ? e.message : '写信失败')
+    } finally {
+      setLetterBusy(false)
+    }
+  }
 
   return (
     <div className="relative mx-auto max-w-7xl px-5 py-8 sm:px-8">
@@ -140,6 +157,45 @@ export default function Journal({
               </p>
             </div>
           )}
+
+          <div className="sheet p-4">
+            <div className="flex items-center justify-between gap-2">
+              <span className="label-xs">给未来的信</span>
+              <Stamp tone="red">未寄出</Stamp>
+            </div>
+            <p className="mt-2 text-[11px] leading-relaxed text-ink/50">
+              不预测结果，只把此刻的假设和一个两周实验写下来。
+            </p>
+            {!letter && (
+              <button
+                onClick={() => void writeLetter()}
+                disabled={letterBusy}
+                className="btn-ink mt-3 inline-flex w-full items-center justify-center gap-2 text-xs disabled:opacity-40"
+              >
+                <PenLine className="h-3.5 w-3.5" />
+                {letterBusy ? '正在写…' : '写一封给未来的信'}
+              </button>
+            )}
+            {letterError && <p className="mt-2 text-[11px] leading-relaxed text-red">{letterError}</p>}
+            {letter && (
+              <div className="mt-3">
+                <p className="whitespace-pre-line border-l-2 border-red/40 pl-3 font-serif text-[13px] leading-7 text-ink/80">
+                  {letter.letter}
+                </p>
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <span className="chip text-[10px]">{letter.source === 'glm' ? 'GLM 生成' : '本地模板'}</span>
+                  {letter.note && <span className="text-[10px] text-ink/40">{letter.note}</span>}
+                </div>
+                <button
+                  onClick={() => void writeLetter()}
+                  disabled={letterBusy}
+                  className="mt-2 text-[10px] text-red underline underline-offset-2 disabled:opacity-40"
+                >
+                  重写
+                </button>
+              </div>
+            )}
+          </div>
 
           <div className="sheet p-4">
             <div className="flex items-center justify-between">

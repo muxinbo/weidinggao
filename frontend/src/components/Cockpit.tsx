@@ -294,7 +294,7 @@ export default function Cockpit({
         <header className="flex flex-wrap items-start justify-between gap-6">
           <div className="min-w-0 max-w-3xl">
             <div className="flex flex-wrap items-center gap-3">
-              <Stamp>{scenario.id === 'postgrad_job' ? 'CASE 002' : 'CASE 001'}</Stamp>
+              <Stamp>{scenario.id === 'postgrad_job' ? 'CASE 002' : scenario.id.startsWith('custom_') ? 'CASE 003' : 'CASE 001'}</Stamp>
               <span className="font-mono text-[10px] tracking-[.2em] text-paper/45">决策稿 · {versionLabel}</span>
               <span className="chip-dark">排练中</span>
             </div>

@@ -180,9 +180,10 @@ def new_decision(
     profile: dict[str, Any] | None = None,
     decision_id: str | None = None,
     scenario_id: str | None = None,
+    custom_scenario: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     profile = copy.deepcopy(profile) if profile else demo_profile()
-    scenario = copy.deepcopy(get_scenario(scenario_id))
+    scenario = copy.deepcopy(custom_scenario) if custom_scenario else copy.deepcopy(get_scenario(scenario_id))
     now = now_iso()
     decision = {
         "id": decision_id or ("dec_" + uuid.uuid4().hex[:12]),

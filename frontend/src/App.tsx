@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { BookOpen, ClipboardCheck, FlaskConical, GitBranch, RefreshCw, ScrollText } from 'lucide-react'
 import { api } from './api'
-import type { CustomOptionPayload, Decision, FailureResponse, Meta, Profile, TheaterResponse } from './types'
+import type { CustomOptionPayload, Decision, FailureResponse, Meta, Profile, Scenario, TheaterResponse } from './types'
 import { cn, downloadText } from './lib'
 import Landing from './components/Landing'
 import Intake from './components/Intake'
@@ -13,6 +13,7 @@ import Experiments from './components/Experiments'
 import Journal from './components/Journal'
 import Method from './components/Method'
 import CustomPathModal from './components/CustomPathModal'
+import CustomDecisionModal from './components/CustomDecisionModal'
 import JudgeBrief from './components/JudgeBrief'
 
 const DecisionSpace = lazy(() => import('./components/DecisionSpace'))
@@ -49,6 +50,8 @@ export default function App() {
   const [customOpen, setCustomOpen] = useState(false)
   const [customBusy, setCustomBusy] = useState(false)
   const [customError, setCustomError] = useState<string | null>(null)
+  const [decisionOpen, setDecisionOpen] = useState(false)
+  const [decisionProfile, setDecisionProfile] = useState<Profile | null>(null)
   const bootstrapped = useRef(false)
 
   useEffect(() => {
@@ -120,11 +123,11 @@ export default function App() {
     }
   }
 
-  const createDecision = async (profile: Profile, scenarioId?: string) => {
+  const createDecision = async (profile: Profile, scenarioId?: string, scenario?: Scenario) => {
     setBusy(true)
     setError(null)
     try {
-      const d = await api.createDecision(profile, scenarioId)
+      const d = await api.createDecision(profile, scenarioId, scenario)
       setDecision(d)
       setSelected(d.scenario.options[0].id)
       setView('cockpit')
@@ -132,6 +135,32 @@ export default function App() {
       flash('决策稿 v0.1 已建立')
     } catch (e) {
       setError(e instanceof Error ? e.message : '创建失败')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const openCustomDecision = (profile: Profile) => {
+    setDecisionProfile(profile)
+    setDecisionOpen(true)
+  }
+
+  const createCustomDecision = async (scenario: Scenario) => {
+    if (!decisionProfile) return
+    setBusy(true)
+    setError(null)
+    try {
+      const d = await api.createDecision(decisionProfile, undefined, scenario)
+      setDecision(d)
+      setSelected(d.scenario.options[0].id)
+      setView('cockpit')
+      localStorage.setItem(STORAGE_KEY, d.id)
+      setDecisionOpen(false)
+      flash('你的决策稿 v0.1 已建立')
+    } catch (e) {
+      const message = e instanceof Error ? e.message : '创建失败'
+      setError(message)
+      throw e
     } finally {
       setBusy(false)
     }
@@ -362,7 +391,7 @@ export default function App() {
         <div key={view}>
           {view === 'landing' && <Landing meta={meta} onStart={startIntake} onDemo={startDemo} />}
           {view === 'intake' && (
-            <Intake meta={meta} onCreate={createDecision} onDemo={startDemo} onBack={() => setView('landing')} loading={busy} />
+            <Intake meta={meta} onCreate={createDecision} onCustom={openCustomDecision} onDemo={startDemo} onBack={() => setView('landing')} loading={busy} />
           )}
           {view === 'cockpit' && decision && (
             <Cockpit
@@ -448,6 +477,12 @@ export default function App() {
         </div>
       </div>
 
+      <CustomDecisionModal
+        open={decisionOpen}
+        onClose={() => setDecisionOpen(false)}
+        onCreated={createCustomDecision}
+      />
+
       <CustomPathModal
         open={customOpen}
         onClose={() => {
@@ -457,6 +492,7 @@ export default function App() {
         busy={customBusy}
         error={customError}
         nextIndex={(decision?.scenario.options.length ?? 4) + 1}
+        evidence={decision?.scenario.evidence.slice(0, 8).map((e) => ({ id: e.id, claim: e.claim }))}
       />
 
       <Method open={methodOpen} onClose={() => setMethodOpen(false)} />

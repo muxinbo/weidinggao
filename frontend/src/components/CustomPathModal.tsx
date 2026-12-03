@@ -11,6 +11,7 @@ type Props = {
   busy?: boolean
   error?: string | null
   nextIndex?: number
+  evidence?: { id: string; claim: string }[]
 }
 
 const EMPTY: CustomOptionPayload = {
@@ -20,7 +21,7 @@ const EMPTY: CustomOptionPayload = {
   experiment: '',
 }
 
-export default function CustomPathModal({ open, onClose, onSubmit, busy, error, nextIndex }: Props) {
+export default function CustomPathModal({ open, onClose, onSubmit, busy, error, nextIndex, evidence }: Props) {
   const [form, setForm] = useState<CustomOptionPayload>(EMPTY)
   const [idea, setIdea] = useState('')
   const [draftBusy, setDraftBusy] = useState(false)
@@ -43,7 +44,7 @@ export default function CustomPathModal({ open, onClose, onSubmit, busy, error, 
     setDraftBusy(true)
     setDraftError(null)
     try {
-      const result = await api.assistPath(idea.trim() || form.label.trim() || '先工作一年，再决定')
+      const result = await api.assistPath(idea.trim() || form.label.trim() || '先工作一年，再决定', evidence)
       setForm({
         label: result.label,
         thesis: result.thesis,

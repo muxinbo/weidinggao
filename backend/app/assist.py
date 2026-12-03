@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import asyncio
 import json
+from typing import Any
 
 import httpx
 
@@ -57,18 +59,78 @@ TEMPLATES: list[tuple[tuple[str, ...], dict[str, str]]] = [
 
 
 def _clip(value: str, limit: int) -> str:
-    value = " ".join(value.split())
+    value = " ".join(str(value or "").split())
     return value[:limit]
 
 
-def offline_draft(idea: str) -> dict:
+def _parse_json(content: str) -> dict[str, Any] | None:
+    raw = (content or "").strip()
+    if raw.startswith("```"):
+        raw = raw.strip("`")
+    start, end = raw.find("{"), raw.rfind("}")
+    if start < 0 or end <= start:
+        return None
+    try:
+        data = json.loads(raw[start : end + 1])
+        return data if isinstance(data, dict) else None
+    except json.JSONDecodeError:
+        return None
+
+
+async def _post_json(system: str, user: str, max_tokens: int = 600) -> dict[str, Any] | None:
+    """Single JSON-mode GLM call with 429 backoff and explicit logging."""
+    if not LLM_ENABLED:
+        return None
+
+    payload: dict[str, Any] = {
+        "model": GLM_MODEL,
+        "messages": [
+            {"role": "system", "content": system},
+            {"role": "user", "content": user},
+        ],
+        "temperature": 0.4,
+        "max_tokens": max_tokens,
+    }
+    # GLM-4-Flash supports JSON mode; if a deployment rejects it, retry without it.
+    payload["response_format"] = {"type": "json_object"}
+
+    for attempt, backoff in enumerate((1, 2, 4)):
+        try:
+            async with httpx.AsyncClient(timeout=httpx.Timeout(LLM_TIMEOUT)) as client:
+                response = await client.post(
+                    f"{GLM_BASE_URL.rstrip('/')}/chat/completions",
+                    headers={"Authorization": f"Bearer {GLM_API_KEY}"},
+                    json=payload,
+                )
+                if response.status_code == 429:
+                    await asyncio.sleep(backoff)
+                    continue
+                if response.status_code == 400 and "response_format" in payload:
+                    payload.pop("response_format", None)
+                    continue
+                response.raise_for_status()
+                content = response.json()["choices"][0]["message"]["content"]
+                parsed = _parse_json(content)
+                if parsed is not None:
+                    return parsed
+        except (httpx.HTTPError, json.JSONDecodeError, KeyError, IndexError) as exc:
+            if attempt == 2:
+                print(f"[assist] GLM failed after 3 attempts: {exc}")
+            await asyncio.sleep(backoff)
+    return None
+
+
+def offline_draft(idea: str, evidence_pack: list[dict] | None = None) -> dict[str, Any]:
     text = _clip(idea, 200)
+    evidence_ids = [str(e.get("id")) for e in (evidence_pack or []) if e.get("id")][:3]
     for words, template in TEMPLATES:
         if any(word in text for word in words):
             return {
                 **template,
+                "evidence_ids": evidence_ids,
+                "confidence": 0.35,
                 "source": "offline",
-                "note": "本地智能模板：把一句话整理成可编辑的假设。配置 GLM_API_KEY 后，会由模型根据你的原话起草。",
+                "note": "本地结构化模板：把一句话整理成可编辑的假设。配置 GLM_API_KEY 后，会由模型根据你的原话与证据起草。",
             }
 
     label = _clip(text, 18) or "先做一个两周实验"
@@ -80,69 +142,203 @@ def offline_draft(idea: str) -> dict:
         ),
         "failure": "只停留在想象和搜索里，没有真实反馈；时间被日常事务稀释，最后又回到原点。",
         "experiment": "找一位做过这件事的人聊 30 分钟，并在两周内做一个最小尝试，记录真实感受。",
+        "evidence_ids": evidence_ids,
+        "confidence": 0.3,
         "source": "offline",
-        "note": "本地智能模板：把一句话整理成可编辑的假设。配置 GLM_API_KEY 后，会由模型根据你的原话起草。",
+        "note": "本地结构化模板：把一句话整理成可编辑的假设。配置 GLM_API_KEY 后，会由模型根据你的原话与证据起草。",
     }
 
 
-async def _glm_draft(idea: str) -> dict | None:
-    if not LLM_ENABLED:
-        return None
-
-    prompt = (
-        "你是《未定稿》的决策排练助手。你不预测未来，也不替用户做决定；"
-        "你只把用户的一句模糊想法，整理成一条可验证的假设。"
-        "只输出 JSON，不要 markdown，不要解释。字段：label（不超过 20 字）、"
-        "thesis（不超过 120 字）、failure（不超过 120 字）、experiment（不超过 120 字）。"
-        "不要编造具体统计数据；如果信息不足，就把实验写得更容易执行。"
-        f"\n\n用户的想法：{idea}"
+async def _glm_draft(idea: str, evidence_pack: list[dict] | None = None) -> dict[str, Any] | None:
+    system = (
+        "你是《未定稿》的决策排练助手。只输出合法 JSON，不要 markdown。"
+        "字段：label(不超过20字)、thesis(不超过120字)、failure(不超过120字)、experiment(不超过120字)、"
+        "evidence_ids(数组)、confidence(0到1)。"
+        "不得编造统计数据或个人经历；每条判断尽量引用给定证据 ID；没有证据就置空并降低 confidence；"
+        "experiment 必须是两周内可完成的具体动作。"
     )
-    payload = {
-        "model": GLM_MODEL,
-        "messages": [
-            {"role": "system", "content": "你只输出合法 JSON。"},
-            {"role": "user", "content": prompt},
-        ],
-        "temperature": 0.6,
-    }
-    try:
-        async with httpx.AsyncClient(timeout=LLM_TIMEOUT) as client:
-            response = await client.post(
-                f"{GLM_BASE_URL.rstrip('/')}/chat/completions",
-                headers={"Authorization": f"Bearer {GLM_API_KEY}"},
-                json=payload,
-            )
-            response.raise_for_status()
-            content = response.json()["choices"][0]["message"]["content"]
-    except Exception:
+    user = (
+        f"用户的想法：{idea}\n\n"
+        f"可用证据：\n{json.dumps(evidence_pack or [], ensure_ascii=False)}"
+    )
+    data = await _post_json(system, user, max_tokens=700)
+    if not data or len(str(data.get("label", ""))) < 2:
         return None
 
-    raw = content.strip()
-    if raw.startswith("```"):
-        raw = raw.strip("`")
-        raw = raw[raw.find("{") :]
-    try:
-        data = json.loads(raw[raw.find("{") : raw.rfind("}") + 1])
-    except Exception:
-        return None
-
-    fields = {key: str(data.get(key, "")).strip() for key in ("label", "thesis", "failure", "experiment")}
+    fields = {key: _clip(data.get(key, ""), 240) for key in ("label", "thesis", "failure", "experiment")}
     if len(fields["label"]) < 2 or len(fields["thesis"]) < 6:
         return None
+    try:
+        confidence = max(0.0, min(1.0, float(data.get("confidence", 0.5))))
+    except (TypeError, ValueError):
+        confidence = 0.5
+    evidence_ids = [str(x) for x in data.get("evidence_ids", []) if isinstance(x, (str, int))][:5]
     return {
-        "label": _clip(fields["label"], 40),
-        "thesis": _clip(fields["thesis"], 240),
-        "failure": _clip(fields["failure"], 240),
-        "experiment": _clip(fields["experiment"], 240),
+        **fields,
+        "evidence_ids": evidence_ids,
+        "confidence": confidence,
         "source": "glm",
-        "note": f"由 {GLM_MODEL} 起草。它只是把你的原话整理成假设，仍需要你修改和验证。",
+        "note": f"由 {GLM_MODEL} 起草，仍需你修改和验证。",
     }
 
 
-async def assist_path(idea: str) -> dict:
+async def assist_path(idea: str, evidence_pack: list[dict] | None = None) -> dict[str, Any]:
     idea = _clip(idea, 200)
     if LLM_ENABLED:
-        drafted = await _glm_draft(idea)
+        drafted = await _glm_draft(idea, evidence_pack)
         if drafted:
             return drafted
-    return offline_draft(idea)
+    return offline_draft(idea, evidence_pack)
+
+
+def _offline_theater(pack: dict[str, Any]) -> dict[str, Any]:
+    question = _clip(pack.get("question", ""), 120)
+    return {
+        "role": "未定稿",
+        "text": (
+            "当前未配置模型，无法生成新的角色回答。"
+            "你可以先点开已有台词看证据，或把这个问题变成一个两周内能完成的实验。"
+            f"（你的问题：{question}）"
+        ),
+        "claims": [],
+        "evidence_ids": [],
+        "confidence": 0.0,
+        "source": "offline",
+        "note": "离线降级：不编造回答。",
+    }
+
+
+async def theater_answer(pack: dict[str, Any]) -> dict[str, Any]:
+    if not LLM_ENABLED:
+        return _offline_theater(pack)
+
+    system = (
+        "你是决策剧场里的一个角色。严格依据给定 evidence 回答用户问题。"
+        "只输出 JSON：{role, text(不超过120字), claims(数组), evidence_ids(数组), confidence(0到1)}。"
+        "没有证据支撑时，role 填『未定稿』，confidence 不超过0.3，并建议用户去做实验。"
+        "不要编造任何统计数据或个人经历。"
+    )
+    data = await _post_json(system, json.dumps(pack, ensure_ascii=False), max_tokens=500)
+    if not data or not _clip(data.get("text", ""), 200):
+        return {
+            **_offline_theater(pack),
+            "text": "模型暂时没有返回可用回答。你可以点开已有台词看证据，或稍后重试；我们不会用编造的话填空。",
+            "note": "模型调用失败，已降级。",
+        }
+
+    try:
+        confidence = max(0.0, min(1.0, float(data.get("confidence", 0.3))))
+    except (TypeError, ValueError):
+        confidence = 0.3
+    claims = [str(x) for x in data.get("claims", []) if isinstance(x, (str, int))][:5]
+    evidence_ids = [str(x) for x in data.get("evidence_ids", []) if isinstance(x, (str, int))][:5]
+    return {
+        "role": _clip(data.get("role", "未定稿"), 24) or "未定稿",
+        "text": _clip(data.get("text", ""), 240),
+        "claims": claims,
+        "evidence_ids": evidence_ids,
+        "confidence": confidence,
+        "source": "glm",
+        "note": f"由 {GLM_MODEL} 依据证据包生成；仍是模拟视角。",
+    }
+
+
+def _offline_options(title: str, context: str) -> list[dict[str, Any]]:
+    short = _clip(title, 24) or "这个决定"
+    return [
+        {
+            "label": "先做两周实验",
+            "thesis": f"不急着为「{short}」下结论，先用两周做一个小实验，换取真实反馈。",
+            "tradeoffs": ["会慢两周", "实验可能失败，但失败也是信息"],
+        },
+        {
+            "label": "先走最稳的那条",
+            "thesis": f"先选择「{short}」里风险最低、可逆性最高的那条，保留调整空间。",
+            "tradeoffs": ["可能错过窗口", "稳定不等于适合"],
+        },
+        {
+            "label": "先走最想要的那条",
+            "thesis": f"先按「{short}」里最想要的方向走三个月，用真实体验检验热情能否持续。",
+            "tradeoffs": ["机会成本更高", "需要提前准备退路"],
+        },
+        {
+            "label": "先找三个人聊",
+            "thesis": f"先找三位真实经历过「{short}」的人聊 30 分钟，把想象换成具体信息。",
+            "tradeoffs": ["样本仍然很小", "别人的路不能直接复制"],
+        },
+    ]
+
+
+async def generate_options(title: str, context: str) -> list[dict[str, Any]]:
+    """Return four candidate paths for a user-written decision."""
+    title = _clip(title, 80)
+    context = _clip(context, 500)
+    if LLM_ENABLED:
+        system = (
+            "你是《未定稿》的分支架构师。只输出 JSON：{\"options\":[{\"label\",\"thesis\",\"tradeoffs\":[..]}]}。"
+            "必须给出恰好4条不同路径；每条 label 不超过20字，thesis 不超过120字，tradeoffs 2条。"
+            "不要编造统计数字；路径要具体、可执行、彼此有真实取舍。"
+        )
+        data = await _post_json(
+            system,
+            f"决策标题：{title}\n背景：{context}",
+            max_tokens=900,
+        )
+        raw = data.get("options") if data else None
+        if isinstance(raw, list) and len(raw) == 4:
+            options = []
+            for item in raw:
+                if not isinstance(item, dict):
+                    continue
+                label = _clip(item.get("label", ""), 40)
+                thesis = _clip(item.get("thesis", ""), 240)
+                tradeoffs = [_clip(x, 120) for x in item.get("tradeoffs", []) if str(x).strip()][:3]
+                if len(label) >= 2 and len(thesis) >= 6:
+                    options.append({"label": label, "thesis": thesis, "tradeoffs": tradeoffs})
+            if len(options) == 4:
+                return options
+    return _offline_options(title, context)
+
+
+async def explain_letter(decision: dict[str, Any]) -> dict[str, Any]:
+    """A short letter to the future self, grounded in the current decision."""
+    scenario = decision.get("scenario", {})
+    profile = decision.get("profile", {})
+    state = decision.get("state", {})
+    chosen = state.get("chosen_option")
+    chosen_label = next(
+        (o.get("label") for o in scenario.get("options", []) if o.get("id") == chosen),
+        "还没有落笔",
+    )
+    summary = {
+        "name": profile.get("name"),
+        "school": profile.get("school"),
+        "major": profile.get("major"),
+        "title": scenario.get("title"),
+        "chosen": chosen_label,
+        "quality": (state.get("quality") or {}).get("overall"),
+        "experiments_done": len([e for e in state.get("experiments", []) if e.get("status") == "done"]),
+    }
+    if LLM_ENABLED:
+        system = (
+            "你是《未定稿》的写信人。只输出 JSON：{\"letter\":\"...\"}。"
+            "写一封 180-220 字、给‘未来的你’的信；必须基于给定决策稿，不预测结果，不替用户决定，"
+            "要提到一个还没验证的假设和一个两周内能做的实验。不要编造统计数字。"
+        )
+        data = await _post_json(system, json.dumps(summary, ensure_ascii=False), max_tokens=500)
+        if data and _clip(data.get("letter", ""), 800):
+            return {
+                "letter": _clip(data.get("letter", ""), 800),
+                "source": "glm",
+                "note": f"由 {GLM_MODEL} 根据当前决策稿生成。",
+            }
+
+    letter = (
+        f"{summary['name'] or '你'}：\n\n"
+        f"关于「{summary['title'] or '这个决定'}」，你现在还没有把答案写死。"
+        f"你目前倾向于「{chosen_label}」，但这只是一份尚未定稿的稿子。"
+        "请记得：真正要验证的不是‘哪条路一定对’，而是你最担心的那个假设。"
+        "去做一个两周内能完成的小实验，带着真实反馈回来改这一页。"
+        "你不需要一次选对，你只需要让下一次修改更有依据。"
+    )
+    return {"letter": letter, "source": "offline", "note": "未配置模型时的本地信件模板。"}

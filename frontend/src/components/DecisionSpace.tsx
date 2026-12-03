@@ -214,12 +214,21 @@ function CameraRig({ onDone }: { onDone: () => void }) {
   const { camera, size } = useThree()
   const start = useRef(performance.now())
   const done = useRef(false)
+  const reduced =
+    typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
   useFrame(() => {
     if (done.current) return
+    const narrow = size.width / Math.max(size.height, 1) < 0.9
+    if (reduced) {
+      camera.position.set(0, 0.9, narrow ? 14.2 : 9.2)
+      camera.lookAt(0, 0.3, -1.2)
+      done.current = true
+      onDone()
+      return
+    }
     const t = Math.min(1, (performance.now() - start.current) / 2600)
     const e = 1 - Math.pow(1 - t, 3)
-    const narrow = size.width / Math.max(size.height, 1) < 0.9
     const endZ = narrow ? 14.2 : 9.2
     camera.position.set(0, 0.9 + (narrow ? 4.5 : 2.5) * e, 17 - (17 - endZ) * e)
     camera.lookAt(0, 0.3, -1.2)
@@ -558,7 +567,11 @@ export default function DecisionSpace({ decision, onSelect, onTheater, onExperim
   const current = branches.find((b) => b.option.id === picked) ?? null
 
   return (
-    <div className="fixed inset-0 z-40 overflow-hidden bg-[#05070A] text-paper">
+    <div
+      className="fixed inset-0 z-40 overflow-hidden bg-[#05070A] text-paper"
+      role="region"
+      aria-label="3D 决策空间：拖拽旋转，点击任意分支查看时间线、证据与代价"
+    >
       <Canvas
         className="!absolute inset-y-0 left-0 right-0 lg:right-[396px] lg:!w-[calc(100%-396px)]"
         dpr={[1, 1.7]}

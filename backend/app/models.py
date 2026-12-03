@@ -1,3 +1,5 @@
+from typing import Any
+
 from pydantic import BaseModel, Field
 
 
@@ -15,6 +17,15 @@ class Profile(BaseModel):
 class CreateDecision(BaseModel):
     profile: Profile | None = None
     scenario_id: str | None = None
+    scenario: dict[str, Any] | None = None
+
+
+class CustomScenarioRequest(BaseModel):
+    title: str = Field(min_length=2, max_length=80)
+    context: str = Field(min_length=6, max_length=600)
+    deadline: str = Field(default="", max_length=40)
+    reversibility: str = Field(default="medium", pattern="^(low|medium|high)$")
+    options: list[str] | None = None
 
 
 class OptionRequest(BaseModel):
@@ -39,3 +50,9 @@ class CustomOptionRequest(BaseModel):
 
 class PathIdea(BaseModel):
     idea: str = Field(min_length=1, max_length=200)
+    evidence: list[dict] | None = None
+
+
+class TheaterAskRequest(BaseModel):
+    option_id: str
+    question: str = Field(min_length=2, max_length=200)

@@ -205,6 +205,24 @@ export type CustomOptionPayload = {
 export type PathDraft = CustomOptionPayload & {
   source: 'glm' | 'offline'
   note: string
+  evidence_ids?: string[]
+  confidence?: number
+}
+
+export interface TheaterAnswer {
+  role: string
+  text: string
+  claims: string[]
+  evidence_ids: string[]
+  confidence: number
+  source: 'glm' | 'offline'
+  note?: string
+}
+
+export interface LetterResponse {
+  letter: string
+  source: 'glm' | 'offline'
+  note?: string
 }
 
 export interface Decision {
@@ -225,6 +243,14 @@ export interface ScenarioBrief {
   option_count: number
   evidence_count: number
   experiment_count: number
+}
+
+export interface CustomScenarioPayload {
+  title: string
+  context: string
+  deadline?: string
+  reversibility?: 'low' | 'medium' | 'high'
+  options?: string[]
 }
 
 export interface Meta {
