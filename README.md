@@ -88,6 +88,7 @@
 - 记录决策稿的每一次修订
 - 展示假设置信度的变化
 - 可导出 Markdown 决策稿
+- 生成一页纸「决策体检报告」，可下载 PNG
 - 长期形成个人决策校准曲线
 
 ---
@@ -185,7 +186,7 @@ flowchart TB
 - 前端：React 18、Vite 5、TypeScript、TailwindCSS 3、Framer Motion、lucide-react、three / @react-three/fiber / @react-three/drei（3D 推演空间，懒加载）
 - 后端：FastAPI、Pydantic、SQLite
 - 视觉：纸面手稿 / 红笔批注 / 脚注证据 / 版本印章
-- AI：GLM-4-Flash（Render 已配置；本地无 Key 时自动离线）。核心判断由确定性引擎完成；`/api/assist/path`、`/theater/ask`、`/explain` 在配置 Key 后由 glm-4-flash 生成，无 Key 时使用本地模板并明确标注降级。
+- AI：GLM-4-Flash（Render 已配置；本地无 Key 时自动离线）。核心判断由确定性引擎完成；`/api/assist/path`、`/theater/ask`、`/explain` 在配置 Key 后由 glm-4-flash 生成，无 Key 时使用本地模板并明确标注降级。证据 ID 由服务端硬校验，无证据时强制降级为「未定稿」视角（置信度 ≤ 30%）。
 
 ### 目录
 
@@ -233,6 +234,7 @@ flowchart TB
 | --- | --- |
 | ![custom3](docs/screenshots/custom_decision.png) | ![custom](docs/screenshots/custom_modal.png) |
 | ![theater](docs/screenshots/theater_live_ai.png) | ![ai](docs/screenshots/ai_draft.png) |
+| ![report](docs/screenshots/report_card.png) | ![judge](docs/screenshots/judge_brief.png) |
 
 ## 5.2 在线体验（Render 稳定部署）
 

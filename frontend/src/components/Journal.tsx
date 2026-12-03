@@ -5,6 +5,7 @@ import { api } from '../api'
 import type { Decision, JournalEntry, LetterResponse, Quality } from '../types'
 import { assumptionById, cn, formatDate, optionById, pct } from '../lib'
 import { ConfidenceBar, Stamp } from './ui'
+import ReportCard from './ReportCard'
 
 const QUALITY_DIMS: { key: keyof Omit<Quality, 'overall' | 'advice'>; label: string }[] = [
   { key: 'framing', label: '问题框定' },
@@ -37,6 +38,7 @@ export default function Journal({
   const [letter, setLetter] = useState<LetterResponse | null>(null)
   const [letterBusy, setLetterBusy] = useState(false)
   const [letterError, setLetterError] = useState<string | null>(null)
+  const [reportOpen, setReportOpen] = useState(false)
 
   const writeLetter = async () => {
     setLetterBusy(true)
@@ -72,10 +74,16 @@ export default function Journal({
             每一次实验、每一次选择，都会留下痕迹。几个月后回看，你会知道是哪条证据改变了你的想法。
           </p>
         </div>
-        <button onClick={onExport} className="btn-ghost-dark shrink-0 text-xs">
-          <Download className="h-3.5 w-3.5" />
-          导出 Markdown
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button onClick={() => setReportOpen(true)} className="btn-ghost-dark shrink-0 text-xs">
+            <FileText className="h-3.5 w-3.5" />
+            决策体检报告
+          </button>
+          <button onClick={onExport} className="btn-ghost-dark shrink-0 text-xs">
+            <Download className="h-3.5 w-3.5" />
+            导出 Markdown
+          </button>
+        </div>
       </div>
 
       <div className="mt-8 grid gap-8 lg:grid-cols-[1.4fr_.6fr]">
@@ -260,6 +268,7 @@ export default function Journal({
           </div>
         </aside>
       </div>
+      <ReportCard open={reportOpen} onClose={() => setReportOpen(false)} decision={decision} />
     </div>
   )
 }

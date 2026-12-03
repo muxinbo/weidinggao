@@ -278,6 +278,11 @@ export default function Theater({
                 })}
               </div>
             )}
+            {answer.evidence_ids.length === 0 && (
+              <p className="mt-2 text-[10px] leading-relaxed text-ink-faint">
+                这条回答没有证据支撑，已由服务端强制降级为「未定稿」视角、置信度 ≤ 30%。
+              </p>
+            )}
             {answer.note && <p className="mt-2 text-[10px] leading-relaxed text-ink/40">{answer.note}</p>}
           </div>
         )}

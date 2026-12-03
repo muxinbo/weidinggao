@@ -265,6 +265,12 @@ def build_custom_scenario(
         {"gpa_risk": 0.55, "skill_gain": 0.62, "money_cost": 0.35, "stress": 0.58, "option_value": 0.66},
         {"gpa_risk": 0.32, "skill_gain": 0.66, "money_cost": 0.48, "stress": 0.52, "option_value": 0.70},
     ]
+    value_profiles = [
+        {"interest": 0.86, "stability": 0.34, "income": 0.46, "freedom": 0.82, "impact": 0.58},
+        {"interest": 0.44, "stability": 0.90, "income": 0.58, "freedom": 0.34, "impact": 0.42},
+        {"interest": 0.90, "stability": 0.36, "income": 0.54, "freedom": 0.68, "impact": 0.64},
+        {"interest": 0.62, "stability": 0.62, "income": 0.50, "freedom": 0.54, "impact": 0.72},
+    ]
     dims = copy.deepcopy(SCENARIO["dimensions"])
     values = copy.deepcopy(SCENARIO["values"])
     options: list[dict[str, Any]] = []
@@ -341,7 +347,9 @@ def build_custom_scenario(
                 ],
                 "experiment_ids": exp_ids,
                 "stakeholder_ids": [s["id"] for s in stakeholders],
-                "value_fit": {v["key"]: 0.5 for v in values},
+                "value_fit": {
+                    v["key"]: round(value_profiles[i % 4].get(v["key"], 0.5), 2) for v in values
+                },
             }
         )
 

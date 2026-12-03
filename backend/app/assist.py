@@ -173,6 +173,10 @@ async def _glm_draft(idea: str, evidence_pack: list[dict] | None = None) -> dict
     except (TypeError, ValueError):
         confidence = 0.5
     evidence_ids = [str(x) for x in data.get("evidence_ids", []) if isinstance(x, (str, int))][:5]
+    allowed_ids = {str(e.get("id")) for e in (evidence_pack or []) if e.get("id")}
+    evidence_ids = [i for i in evidence_ids if i in allowed_ids]
+    if not evidence_ids:
+        confidence = min(confidence, 0.4)
     return {
         **fields,
         "evidence_ids": evidence_ids,
@@ -218,7 +222,12 @@ async def theater_answer(pack: dict[str, Any]) -> dict[str, Any]:
         "没有证据支撑时，role 填『未定稿』，confidence 不超过0.3，并建议用户去做实验。"
         "不要编造任何统计数据或个人经历。"
     )
-    data = await _post_json(system, json.dumps(pack, ensure_ascii=False), max_tokens=500)
+    compact = [
+        {"id": e.get("id"), "claim": e.get("claim", ""), "source": e.get("source", "")}
+        for e in (pack.get("evidence") or [])[:12]
+        if e.get("id")
+    ]
+    data = await _post_json(system, json.dumps({**pack, "evidence": compact}, ensure_ascii=False), max_tokens=500)
     if not data or not _clip(data.get("text", ""), 200):
         return {
             **_offline_theater(pack),
@@ -232,14 +241,26 @@ async def theater_answer(pack: dict[str, Any]) -> dict[str, Any]:
         confidence = 0.3
     claims = [str(x) for x in data.get("claims", []) if isinstance(x, (str, int))][:5]
     evidence_ids = [str(x) for x in data.get("evidence_ids", []) if isinstance(x, (str, int))][:5]
+    role = _clip(data.get("role", "未定稿"), 24) or "未定稿"
+
+    # 硬约束：模型可以生成，但不能绕过证据规则
+    allowed_ids = {str(e.get("id")) for e in (pack.get("evidence") or []) if e.get("id")}
+    evidence_ids = [i for i in evidence_ids if i in allowed_ids]
+    if not evidence_ids or not claims:
+        role = "未定稿"
+        confidence = min(confidence, 0.3)
+        claims = []
+    else:
+        confidence = min(confidence, 0.9)
+
     return {
-        "role": _clip(data.get("role", "未定稿"), 24) or "未定稿",
+        "role": role,
         "text": _clip(data.get("text", ""), 240),
         "claims": claims,
         "evidence_ids": evidence_ids,
         "confidence": confidence,
         "source": "glm",
-        "note": f"由 {GLM_MODEL} 依据证据包生成；仍是模拟视角。",
+        "note": f"由 {GLM_MODEL} 依据证据包生成；证据约束由服务端强制校验。",
     }
 
 
@@ -277,6 +298,7 @@ async def generate_options(title: str, context: str) -> list[dict[str, Any]]:
         system = (
             "你是《未定稿》的分支架构师。只输出 JSON：{\"options\":[{\"label\",\"thesis\",\"tradeoffs\":[..]}]}。"
             "必须给出恰好4条不同路径；每条 label 不超过20字，thesis 不超过120字，tradeoffs 2条。"
+            "tradeoffs 只写代价 / 失去的东西 / 风险，禁止写好处；每条必须是负面取舍。"
             "不要编造统计数字；路径要具体、可执行、彼此有真实取舍。"
         )
         data = await _post_json(
