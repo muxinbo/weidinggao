@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { BookOpen, FlaskConical, GitBranch, RefreshCw, ScrollText } from 'lucide-react'
 import { api } from './api'
-import type { Decision, FailureResponse, Meta, Profile, TheaterResponse } from './types'
+import type { CustomOptionPayload, Decision, FailureResponse, Meta, Profile, TheaterResponse } from './types'
 import { cn, downloadText } from './lib'
 import Landing from './components/Landing'
 import Intake from './components/Intake'
@@ -12,6 +12,7 @@ import Failure from './components/Failure'
 import Experiments from './components/Experiments'
 import Journal from './components/Journal'
 import Method from './components/Method'
+import CustomPathModal from './components/CustomPathModal'
 
 const DecisionSpace = lazy(() => import('./components/DecisionSpace'))
 
@@ -43,6 +44,9 @@ export default function App() {
   const [error, setError] = useState<string | null>(null)
   const [toast, setToast] = useState<string | null>(null)
   const [methodOpen, setMethodOpen] = useState(false)
+  const [customOpen, setCustomOpen] = useState(false)
+  const [customBusy, setCustomBusy] = useState(false)
+  const [customError, setCustomError] = useState<string | null>(null)
   const bootstrapped = useRef(false)
 
   useEffect(() => {
@@ -198,6 +202,30 @@ export default function App() {
     }
   }
 
+  const openCustom = () => {
+    setCustomError(null)
+    setCustomOpen(true)
+  }
+
+  const createCustom = async (payload: CustomOptionPayload) => {
+    if (!decision) return
+    setCustomBusy(true)
+    setCustomError(null)
+    try {
+      const next = await api.addCustomOption(decision.id, payload)
+      setDecision(next)
+      const created = next.scenario.options[next.scenario.options.length - 1]
+      setSelected(created?.id ?? selected)
+      setCustomOpen(false)
+      setView('cockpit')
+      setToast(`第 ${next.scenario.options.filter((o) => o.id.startsWith('custom_')).length + 4} 条已写进档案：${payload.label}`)
+    } catch (err) {
+      setCustomError(err instanceof Error ? err.message : '写入失败，请稍后再试')
+    } finally {
+      setCustomBusy(false)
+    }
+  }
+
   const exportDraft = async () => {
     if (!decision) return
     try {
@@ -338,6 +366,7 @@ export default function App() {
               onChoose={choose}
               onExport={exportDraft}
               onSpace={() => setView('space')}
+              onCustom={openCustom}
               busy={busy}
             />
           )}
@@ -356,6 +385,7 @@ export default function App() {
                 onTheater={openTheater}
                 onExperiments={openExperiments}
                 onBack={() => setView('cockpit')}
+                onCustom={openCustom}
                 busy={busy}
               />
             </Suspense>
@@ -407,6 +437,17 @@ export default function App() {
           </button>
         </div>
       </div>
+
+      <CustomPathModal
+        open={customOpen}
+        onClose={() => {
+          if (!customBusy) setCustomOpen(false)
+        }}
+        onSubmit={createCustom}
+        busy={customBusy}
+        error={customError}
+        nextIndex={(decision?.scenario.options.length ?? 4) + 1}
+      />
 
       <Method open={methodOpen} onClose={() => setMethodOpen(false)} />
 

@@ -9,7 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from . import engine
 from .config import LLM_ENABLED, LLM_MODEL, STATIC_DIR
 from .db import dumps, get_conn, init_db, loads
-from .models import ChooseRequest, CreateDecision, ExperimentComplete, OptionRequest
+from .models import ChooseRequest, CreateDecision, CustomOptionRequest, ExperimentComplete, OptionRequest
 
 DEMO_ID = "demo_major_transfer"
 
@@ -151,6 +151,19 @@ def choose(decision_id: str, body: ChooseRequest) -> dict:
     decision = load_decision(decision_id)
     try:
         decision = engine.choose(decision, body.option_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    save_decision(decision)
+    return decision
+
+
+@app.post("/api/decisions/{decision_id}/custom")
+def add_custom_option(decision_id: str, body: CustomOptionRequest) -> dict:
+    decision = load_decision(decision_id)
+    try:
+        decision = engine.add_custom_option(
+            decision, body.label, body.thesis, body.failure, body.experiment
+        )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
     save_decision(decision)

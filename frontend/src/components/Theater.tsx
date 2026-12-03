@@ -68,10 +68,10 @@ export default function Theater({
             <span className="chip">{data.option.short}</span>
           </div>
           <h1 className="mt-4 text-balance font-serif text-3xl leading-tight text-paper sm:text-4xl">
-            让四个声音，在同一张桌子上说话。
+            让不同的声音，在同一张桌子上说话。
           </h1>
           <p className="mt-2 max-w-2xl text-sm leading-7 text-paper/55">
-            导师、招聘官、父母、未来的你——每个角色都带着自己的立场和证据。点击任意一句话，查看它背后的来源与置信度。
+            导师、招聘官、父母、未来的你，以及你写下的那条路——每个声音都带着自己的立场和证据。点击任意一句话，查看它背后的来源与置信度。
           </p>
         </div>
         <button onClick={() => onExperiments(data.option.id)} className="btn-seal shrink-0">

@@ -1,5 +1,5 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { Html, MeshReflectorMaterial, OrbitControls, Sparkles, SpotLight } from '@react-three/drei'
+import { Html, Line, MeshReflectorMaterial, OrbitControls, Sparkles, SpotLight } from '@react-three/drei'
 import { Bloom, ChromaticAberration, EffectComposer, Noise, Vignette } from '@react-three/postprocessing'
 import { BlendFunction } from 'postprocessing'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -25,6 +25,7 @@ type Props = {
   onTheater: (id: string) => void
   onExperiments: (id: string) => void
   onBack: () => void
+  onCustom: () => void
   busy?: boolean
 }
 
@@ -38,7 +39,7 @@ function makeBranch(option: Option, index: number, total: number, fit: number): 
   return {
     option,
     fit,
-    color: COLORS[index % COLORS.length],
+    color: option.id.startsWith('custom_') ? '#B08D57' : COLORS[index % COLORS.length],
     points,
     curve: new THREE.CatmullRomCurve3(points, false, 'catmullrom', 0.5),
   }
@@ -109,6 +110,8 @@ function BranchPath({
   })
 
   const end = branch.points[branch.points.length - 1]
+  // stagger the two right-hand endpoint labels so they never sit on top of each other
+  const labelLift = branch.option.id === 'dual_minor' ? 0.82 : 0.42
 
   return (
     <group>
@@ -189,16 +192,15 @@ function BranchPath({
       ))}
 
       <Html
-        position={[end.x, end.y + 0.42, end.z]}
+        position={[end.x, end.y + labelLift, end.z]}
         center
         distanceFactor={9}
         zIndexRange={[30, 0]}
         style={{ pointerEvents: 'none' }}
       >
         <div className="whitespace-nowrap text-center">
-          <div className="font-mono text-[10px] uppercase tracking-[0.18em] text-paper/60">{branch.option.label}</div>
-          <div className="mt-0.5 font-mono text-[11px] text-paper/90">
-            {branch.option.short} · {branch.fit}%
+          <div className="font-mono text-[11px] text-paper/90">
+            {branch.option.short} · {branch.option.id.startsWith('custom_') ? '待验证' : `${branch.fit}%`}
           </div>
         </div>
       </Html>
@@ -253,18 +255,65 @@ function PostFX() {
   )
 }
 
+function GhostPath({ index, number, total, onCustom }: { index: number; number: number; total: number; onCustom: () => void }) {
+  const { curve, end } = useMemo(() => {
+    const angle = (index - (total - 1) / 2) * 0.52
+    const points = [new THREE.Vector3(0, 0, 0)]
+    for (let i = 0; i < 4; i++) {
+      const r = 1.35 + i * 1.15
+      points.push(new THREE.Vector3(Math.sin(angle) * r, 0.08 + i * 0.08, -Math.cos(angle) * r))
+    }
+    return {
+      curve: new THREE.CatmullRomCurve3(points, false, 'catmullrom', 0.5),
+      end: points[points.length - 1],
+    }
+  }, [index, total])
+
+  return (
+    <group>
+      <Line
+        points={curve.getPoints(50)}
+        color="#B08D57"
+        lineWidth={1}
+        dashed
+        dashSize={0.12}
+        gapSize={0.1}
+        transparent
+        opacity={0.5}
+      />
+      <mesh position={[end.x, end.y, end.z]}>
+        <sphereGeometry args={[0.1, 16, 16]} />
+        <meshBasicMaterial color="#B08D57" wireframe transparent opacity={0.75} />
+      </mesh>
+      <Html position={[end.x, end.y + 0.38, end.z]} center distanceFactor={10} zIndexRange={[30, 0]}>
+        <button
+          onClick={onCustom}
+          className="pointer-events-auto whitespace-nowrap border border-dashed border-brass/60 bg-stage/85 px-2.5 py-1.5 font-mono text-[9px] leading-4 text-brass backdrop-blur transition hover:bg-brass/15"
+        >
+          <span className="block text-[8px] text-brass/55">第 {String(number).padStart(2, '0')} 条</span>
+          写你的走法 →
+        </button>
+      </Html>
+    </group>
+  )
+}
+
 function SpaceScene({
   branches,
   picked,
   onPick,
   ready,
   onReady,
+  canCustom,
+  onCustom,
 }: {
   branches: Branch[]
   picked: string | null
   onPick: (id: string) => void
   ready: boolean
   onReady: () => void
+  canCustom: boolean
+  onCustom: () => void
 }) {
   return (
     <>
@@ -319,6 +368,14 @@ function SpaceScene({
           onPick={() => onPick(b.option.id)}
         />
       ))}
+      {canCustom && (
+        <GhostPath
+          index={branches.some((b) => b.option.id.startsWith('custom_')) ? branches.length : -1}
+          number={branches.length + 1}
+          total={branches.length + 1}
+          onCustom={onCustom}
+        />
+      )}
 
       <Sparkles count={80} scale={[10, 4, 8]} size={1.4} speed={0.2} color="#D6B77E" opacity={0.5} />
 
@@ -339,13 +396,23 @@ function SpaceScene({
   )
 }
 
-function EmptyPanel({ branches, onPick }: { branches: Branch[]; onPick: (id: string) => void }) {
+function EmptyPanel({
+  branches,
+  onPick,
+  onCustom,
+  canCustom,
+}: {
+  branches: Branch[]
+  onPick: (id: string) => void
+  onCustom: () => void
+  canCustom: boolean
+}) {
   return (
     <div className="sheet p-5 text-ink sm:p-6">
       <div className="font-mono text-[9px] uppercase tracking-[0.24em] text-ink/45">SELECT A BRANCH</div>
       <h2 className="mt-2 font-serif text-2xl leading-snug">先点一条路，<br />再翻开它。</h2>
       <p className="mt-3 text-[12.5px] leading-6 text-ink/65">
-        四条分支在同一个空间里。点击任意一条发光的线，或点击下方图例。
+        {branches.length} 条分支在同一个空间里；{canCustom ? `第 ${branches.length + 1} 条，由你写。` : '六条路都已写进档案。'} 点击任意一条发光的线，或点击下方图例。
       </p>
       <div className="mt-5 space-y-1.5">
         {branches.map((b) => (
@@ -356,10 +423,20 @@ function EmptyPanel({ branches, onPick }: { branches: Branch[]; onPick: (id: str
           >
             <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: b.color }} />
             <span className="min-w-0 flex-1 truncate font-serif text-[14px]">{b.option.short}</span>
-            <span className="font-mono text-[10px] text-ink/45">{b.fit}%</span>
+            <span className="font-mono text-[10px] text-ink/45">{b.option.id.startsWith('custom_') ? '待验证' : `${b.fit}%`}</span>
             <ChevronRight className="h-3.5 w-3.5 text-ink/30" />
           </button>
         ))}
+        {canCustom && (
+          <button
+            onClick={onCustom}
+            className="mt-2 flex w-full items-center gap-3 border border-dashed border-brass/40 px-2 py-2 text-left text-brass/80 transition hover:bg-brass/10"
+          >
+            <span className="w-2 text-center font-serif text-lg leading-none">＋</span>
+            <span className="flex-1 font-serif text-[13px]">写第 {branches.length + 1} 条路</span>
+            <span className="font-mono text-[9px] text-ink/35">OPEN</span>
+          </button>
+        )}
       </div>
       <div className="mt-5 border-t border-ink/10 pt-4">
         <div className="font-mono text-[9px] uppercase tracking-[0.2em] text-ink/40">HOW TO READ</div>
@@ -370,7 +447,7 @@ function EmptyPanel({ branches, onPick }: { branches: Branch[]; onPick: (id: str
         </ul>
       </div>
       <div className="mt-4 border-l-2 border-red/60 pl-3 text-[11.5px] italic leading-5 text-ink/55">
-        结构性事实：你不需要一次选对。四条路，可以先用两周的低成本实验，分别验证其中一段。
+        结构性事实：你不需要一次选对。模型给你四条主路，空白的那条由你写；每一条都可以先用两周的低成本实验，验证其中一段。
       </div>
     </div>
   )
@@ -399,7 +476,7 @@ function SelectedPanel({
             <h2 className="font-serif text-xl leading-tight">{branch.option.short}</h2>
           </div>
           <div className="mt-1 font-mono text-[10px] text-ink/45">
-            匹配 {branch.fit}% · {branch.option.label}
+            {branch.option.id.startsWith('custom_') ? '待验证' : `匹配 ${branch.fit}%`} · {branch.option.label}
           </div>
         </div>
         <button onClick={onClose} className="text-ink/40 transition hover:text-ink" aria-label="关闭">
@@ -441,13 +518,20 @@ function SelectedPanel({
   )
 }
 
-export default function DecisionSpace({ decision, onSelect, onTheater, onExperiments, onBack, busy }: Props) {
+export default function DecisionSpace({ decision, onSelect, onTheater, onExperiments, onBack, onCustom, busy }: Props) {
   const branches = useMemo(() => {
-    const options = decision.scenario.options
+    const base = decision.scenario.options
+    const custom = base.filter((option) => option.id.startsWith('custom_'))
+    const options = custom.length ? [...custom, ...base.filter((option) => !option.id.startsWith('custom_'))] : base
     return options.map((option, index) =>
       makeBranch(option, index, options.length, Math.round(decision.state.fit_scores?.[option.id] ?? 0)),
     )
   }, [decision])
+
+  const customCount = decision.scenario.options.filter((o) => o.id.startsWith('custom_')).length
+  const canCustom = customCount < 2
+  const total = branches.length + (canCustom ? 1 : 0)
+  const CN = ['零', '一', '二', '三', '四', '五', '六']
 
   const [picked, setPicked] = useState<string | null>(null)
   const [ready, setReady] = useState(false)
@@ -476,7 +560,7 @@ export default function DecisionSpace({ decision, onSelect, onTheater, onExperim
   return (
     <div className="fixed inset-0 z-40 overflow-hidden bg-[#05070A] text-paper">
       <Canvas
-        className="!absolute inset-0"
+        className="!absolute inset-y-0 left-0 right-0 lg:right-[396px] lg:!w-[calc(100%-396px)]"
         dpr={[1, 1.7]}
         gl={{
           antialias: false,
@@ -486,7 +570,15 @@ export default function DecisionSpace({ decision, onSelect, onTheater, onExperim
         }}
         camera={{ position: [0, 0.9, 17], fov: 42 }}
       >
-        <SpaceScene branches={branches} picked={picked} onPick={pick} ready={ready} onReady={() => setReady(true)} />
+        <SpaceScene
+          branches={branches}
+          picked={picked}
+          onPick={pick}
+          ready={ready}
+          onReady={() => setReady(true)}
+          canCustom={canCustom}
+          onCustom={onCustom}
+        />
       </Canvas>
 
       <div className="pointer-events-none absolute inset-0 z-10">
@@ -507,7 +599,7 @@ export default function DecisionSpace({ decision, onSelect, onTheater, onExperim
           <div className="hidden text-right font-mono text-[9px] leading-4 text-paper/40 sm:block">
             SIM ENGINE v0.1
             <br />
-            BRANCHES 04 / NODES 16
+            BRANCHES {String(total).padStart(2, '0')} / NODES {branches.length * 4}
           </div>
           <button
             onClick={toggleSound}
@@ -521,13 +613,10 @@ export default function DecisionSpace({ decision, onSelect, onTheater, onExperim
         <div className="absolute left-4 top-16 max-w-[70%] sm:left-6 sm:top-24">
           <div className="label text-red-soft/80">ACT 02 · 推演</div>
           <h1 className="headline mt-3 text-[34px] leading-[1.05] text-paper sm:text-5xl lg:text-6xl">
-            把四条未来，
+            把{CN[total]}条路，
             <br />
             <span className="text-brass">放进同一个空间。</span>
           </h1>
-          <p className="mt-3 hidden max-w-md text-[12.5px] leading-6 text-paper/50 sm:block">
-            拖拽旋转，点击任意一条分支——它的节点、证据与代价会在这里展开。
-          </p>
         </div>
 
         <div className="pointer-events-auto absolute inset-x-0 bottom-0 max-h-[48vh] overflow-y-auto p-3 sm:inset-x-auto sm:right-6 sm:top-24 sm:bottom-6 sm:max-h-none sm:w-[360px] sm:p-0">
@@ -540,7 +629,7 @@ export default function DecisionSpace({ decision, onSelect, onTheater, onExperim
               onExperiments={() => onExperiments(current.option.id)}
             />
           ) : (
-            <EmptyPanel branches={branches} onPick={pick} />
+            <EmptyPanel branches={branches} onPick={pick} onCustom={onCustom} canCustom={canCustom} />
           )}
         </div>
 
@@ -559,11 +648,23 @@ export default function DecisionSpace({ decision, onSelect, onTheater, onExperim
               {b.option.short}
             </button>
           ))}
+          {canCustom && (
+            <button
+              onClick={onCustom}
+              className="flex items-center gap-1.5 border border-dashed border-brass/40 px-2 py-1 font-mono text-[9px] text-brass/70 backdrop-blur transition hover:text-brass"
+            >
+              ＋ 第 {branches.length + 1} 条
+            </button>
+          )}
         </div>
 
-        <div className="absolute bottom-6 left-1/2 hidden -translate-x-1/2 items-center gap-3 font-mono text-[9px] text-paper/35 lg:flex">
+        <div className="absolute bottom-16 left-1/2 hidden -translate-x-1/2 items-center gap-3 font-mono text-[9px] text-paper/35 lg:flex">
           <span className="h-px w-8 bg-paper/20" />
-          {current ? `你正在看：${current.option.short}。节点是可以提前验证的假设。` : '四条未来同时存在。选一条，走进去。'}
+          {current
+            ? `你正在看：${current.option.short}。节点是可以提前验证的假设。`
+            : canCustom
+              ? `主路由模型给，第 ${branches.length + 1} 条由你写。`
+              : '六条路都已写进档案。'}
           <span className="h-px w-8 bg-paper/20" />
         </div>
 

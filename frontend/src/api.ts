@@ -1,4 +1,5 @@
 import type {
+  CustomOptionPayload,
   Decision,
   Experiment,
   FailureResponse,
@@ -35,6 +36,11 @@ export const api = {
       body: JSON.stringify({ profile }),
     }),
   getDecision: (id: string) => request<Decision>(`/api/decisions/${id}`),
+  addCustomOption: (id: string, payload: CustomOptionPayload) =>
+    request<Decision>(`/api/decisions/${id}/custom`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
   theater: (id: string, optionId: string) =>
     request<TheaterResponse>(`/api/decisions/${id}/theater`, {
       method: 'POST',

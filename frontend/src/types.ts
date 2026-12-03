@@ -195,6 +195,13 @@ export interface Scenario {
   experiments: Experiment[]
 }
 
+export type CustomOptionPayload = {
+  label: string
+  thesis: string
+  failure: string
+  experiment: string
+}
+
 export interface Decision {
   id: string
   version: string

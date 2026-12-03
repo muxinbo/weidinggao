@@ -27,3 +27,10 @@ class ExperimentComplete(BaseModel):
 
 class ChooseRequest(BaseModel):
     option_id: str
+
+
+class CustomOptionRequest(BaseModel):
+    label: str = Field(min_length=2, max_length=40)
+    thesis: str = Field(min_length=6, max_length=240)
+    failure: str = Field(min_length=4, max_length=240)
+    experiment: str = Field(min_length=4, max_length=240)

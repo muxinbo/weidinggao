@@ -360,6 +360,186 @@ def _bump_version(version: str) -> str:
     return f"v0.{num + 1}"
 
 
+CUSTOM_LABELS = ["第五", "第六"]
+
+
+def add_custom_option(
+    decision: dict[str, Any],
+    label: str,
+    thesis: str,
+    failure: str,
+    experiment: str,
+) -> dict[str, Any]:
+    """Append a user-written path as a first-class, evidence-bound option."""
+    scenario = decision["scenario"]
+    state = decision["state"]
+    custom_count = sum(1 for o in scenario["options"] if o["id"].startswith("custom_"))
+    if custom_count >= 2:
+        raise ValueError("最多只能写两条自定义路径")
+    label = (label or "").strip()
+    thesis = (thesis or "").strip()
+    failure = (failure or "").strip()
+    experiment = (experiment or "").strip()
+    if not all((label, thesis, failure, experiment)):
+        raise ValueError("四个字段都需要填写")
+
+    suffix = uuid.uuid4().hex[:6]
+    oid = f"custom_{suffix}"
+    eid = f"ev_custom_{suffix}"
+    aid = f"a_custom_{suffix}"
+    xid = f"exp_custom_{suffix}"
+    sid = f"sh_custom_{suffix}"
+    now = now_iso()
+
+    scenario["evidence"].append(
+        {
+            "id": eid,
+            "claim": thesis,
+            "source": "你写下的假设（未验证）",
+            "date": now[:10],
+            "confidence": 0.4,
+            "scope": "个人判断",
+            "kind": "假设",
+        }
+    )
+    scenario["assumptions"].append(
+        {
+            "id": aid,
+            "text": thesis,
+            "confidence": 0.5,
+            "falsifier": failure,
+            "category": "custom",
+        }
+    )
+    state["assumptions"].append({"id": aid, "confidence": 0.5, "status": "open"})
+    scenario["experiments"].append(
+        {
+            "id": xid,
+            "title": f"验证：{label}",
+            "action": experiment,
+            "cost": "2 周",
+            "signal": "实验结果能否支持或推翻这条自定义路径",
+            "deadline": "两周内",
+            "tests": [aid],
+            "icon": "🧪",
+        }
+    )
+    state["experiments"].append(
+        {
+            "id": xid,
+            "status": "todo",
+            "completed_at": None,
+            "note": "",
+            "result": None,
+        }
+    )
+    scenario["stakeholders"].append(
+        {
+            "id": sid,
+            "role": "未来的你",
+            "name": "你写下的这条路",
+            "emoji": "🪞",
+            "color": "#B08D57",
+            "stance": "这是你写下的假设，不是结论。",
+            "statements": [
+                {
+                    "text": f"如果你选「{label}」，你真正想要的是：{thesis}",
+                    "claim": thesis,
+                    "evidence": [eid],
+                    "confidence": 0.4,
+                    "label": "你的假设",
+                },
+                {
+                    "text": f"它最可能失败的地方是：{failure}",
+                    "claim": "失败模式",
+                    "evidence": [],
+                    "confidence": 0.5,
+                    "label": "你的假设",
+                },
+                {
+                    "text": f"先用一个两周实验验证：{experiment}",
+                    "claim": "下一步",
+                    "evidence": [],
+                    "confidence": 0.5,
+                    "label": "你的实验",
+                },
+            ],
+        }
+    )
+
+    dimension_keys = [d.get("key") for d in scenario.get("dimensions", []) if d.get("key")]
+    if not dimension_keys:
+        dimension_keys = ["gpa_risk", "skill_gain", "money_cost", "stress", "option_value"]
+
+    option = {
+        "id": oid,
+        "label": label,
+        "short": (label.split("，")[0].split(",")[0].strip() or label)[:10],
+        "tagline": thesis,
+        "thesis": thesis,
+        "color": "#B08D57",
+        "value_fit": {key: 0.5 for key in DEFAULT_VALUES},
+        "timeline": [
+            {
+                "period": "现在",
+                "title": "写进档案",
+                "detail": "这条路由你定义；先把它当作假设，而不是结论。",
+                "risk": "可能只是逃避",
+                "evidence": [eid],
+            },
+            {
+                "period": "两周",
+                "title": "最小实验",
+                "detail": experiment,
+                "risk": "实验设计太大，无法完成",
+                "evidence": [eid],
+            },
+            {
+                "period": "三个月",
+                "title": "第一次校准",
+                "detail": "根据实验结果，修正或放弃这条假设。",
+                "risk": "结果模糊，无法判断",
+                "evidence": [],
+            },
+            {
+                "period": "一年",
+                "title": "再决定",
+                "detail": "带着真实信息，回到驾驶舱重写版本。",
+                "risk": "路径依赖",
+                "evidence": [],
+            },
+        ],
+        "costs": {key: 0.5 for key in dimension_keys},
+        "gains": [thesis],
+        "tradeoffs": ["这条路的代价尚未被证据校准", "可能错过其他路径的时间窗口"],
+        "failure_modes": [
+            {
+                "trigger": failure,
+                "fallback": "先用两周实验降低不确定性；如果实验推翻假设，回到四条主路径。",
+            }
+        ],
+        "experiment_ids": [xid],
+        "stakeholder_ids": [sid],
+    }
+    scenario["options"].append(option)
+    state.setdefault("fit_scores", {})[oid] = fit_score(decision["profile"], option)
+    decision["version"] = _bump_version(decision["version"])
+    decision["updated_at"] = now
+    state["journal"].append(
+        {
+            "id": "j_" + uuid.uuid4().hex[:10],
+            "kind": "custom",
+            "title": f"你写下了{CUSTOM_LABELS[custom_count]}条：{label}",
+            "body": "它不是结论，是一个待验证的假设。先用一个两周实验，看看它值不值得继续。",
+            "payload": {"option_id": oid},
+            "created_at": now,
+        }
+    )
+    state["clarity"] = clarity(decision)
+    state["quality"] = quality(decision)
+    return decision
+
+
 def export_markdown(decision: dict[str, Any]) -> str:
     s = decision["scenario"]
     p = decision["profile"]

@@ -151,7 +151,7 @@ export default function Landing({
                 <div className="mt-4 flex flex-wrap gap-2">
                   <span className="chip">截止 2027.04.15</span>
                   <span className="chip">中等可逆</span>
-                  <span className="chip">4 条分支</span>
+                  <span className="chip">4 条主路 + 1 条空白</span>
                 </div>
 
                 <div className="relative mt-5">
@@ -166,6 +166,13 @@ export default function Landing({
                         <ArrowRight className="h-3.5 w-3.5 shrink-0 text-ink/30" />
                       </div>
                     ))}
+                    <div className="relative flex items-center gap-3 pl-5">
+                      <span className="absolute left-0 top-1/2 h-[11px] w-[11px] -translate-y-1/2 rounded-full border border-dashed border-brass/50 bg-paper-2" />
+                      <span className="font-mono text-[10px] text-ink-faint">05</span>
+                      <span className="h-2 w-2 rounded-full bg-brass" />
+                      <span className="flex-1 text-[13px] text-ink/75">第五条，由你写</span>
+                      <ArrowRight className="h-3.5 w-3.5 shrink-0 text-ink/30" />
+                    </div>
                   </div>
                 </div>
 
@@ -204,11 +211,6 @@ export default function Landing({
                 <div className="label-xs text-red">质问</div>
                 <div className="font-hand text-[15px] text-ink">如果失败了呢？</div>
               </div>
-            </div>
-
-            <div className="absolute -left-5 bottom-14 -rotate-6 bg-[#efe1bf] px-3 py-2 shadow-sheet">
-              <div className="label-xs">假设 A</div>
-              <div className="font-hand text-[14px] text-ink">CS 就业 2028 仍好</div>
             </div>
 
             <div className="absolute -right-2 top-24 rotate-6 bg-[#f3e7c9] px-3 py-2 shadow-sheet">
@@ -258,8 +260,8 @@ export default function Landing({
               icon: GitBranch,
               act: 'ACT 02',
               kicker: '推演',
-              title: '让四条未来同时发生',
-              desc: '每条分支都有时间线、代价、证据与利益相关者声音，而不是一句“建议你”。',
+              title: '让四条路，再加你的一条',
+              desc: '四条来自模型，第五条由你定义；每条分支都有时间线、代价、证据与利益相关者声音，而不是一句“建议你”。',
             },
             {
               icon: FlaskConical,
@@ -338,6 +340,13 @@ export default function Landing({
                   </div>
                 </div>
               ))}
+
+              <div className="relative flex min-h-[150px] flex-col items-center justify-center border border-dashed border-ink/25 bg-paper/35 p-4 text-center">
+                <span className="font-mono text-[9px] text-ink-faint">DOSSIER 05</span>
+                <span className="mt-3 font-serif text-3xl leading-none text-brass">＋</span>
+                <span className="mt-2 font-serif text-base leading-tight">第五条，由你写</span>
+                <span className="mt-1 text-[10px] leading-4 text-ink/45">模型给你四条；这一页留给你。</span>
+              </div>
             </div>
 
             <svg

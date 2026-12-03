@@ -9,6 +9,7 @@ import {
   Download,
   FlaskConical,
   Gavel,
+  PenLine,
   X,
 } from 'lucide-react';
 import type { Decision, Evidence, Option } from '../types';
@@ -40,6 +41,7 @@ type Props = {
   onChoose: (id: string) => void;
   onExport: () => void;
   onSpace: () => void;
+  onCustom: () => void;
   busy?: boolean;
 };
 
@@ -108,8 +110,8 @@ function BranchCard({
           </h3>
         </div>
         {typeof fit === 'number' && (
-          <span className="stamp stamp-red shrink-0 px-2 py-1 font-mono text-[10px]">
-            匹配 {Math.round(fit)}%
+          <span className={`stamp ${option.id.startsWith('custom_') ? 'stamp-brass' : 'stamp-red'} shrink-0 px-2 py-1 font-mono text-[10px]`}>
+            {option.id.startsWith('custom_') ? '待验证' : `匹配 ${Math.round(fit)}%`}
           </span>
         )}
       </div>
@@ -228,6 +230,7 @@ export default function Cockpit({
   onChoose,
   onExport,
   onSpace,
+  onCustom,
   busy,
 }: Props) {
   const scenario = decision.scenario;
@@ -237,6 +240,8 @@ export default function Cockpit({
   const currentFit = state.fit_scores?.[current.id];
   const chosen = state.chosen_option ? optionById(decision, state.chosen_option) : undefined;
   const clarity = state.clarity;
+  const customCount = scenario.options.filter((o) => o.id.startsWith('custom_')).length;
+  const extraCustomAllowed = customCount < 2;
   const done = state.experiments.filter((experiment) => experiment.status === 'done').length;
   const total = state.experiments.length;
   const tested = state.assumptions.filter((assumption) =>
@@ -330,7 +335,7 @@ export default function Cockpit({
           <section className="min-w-0">
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
-                <div className="label text-red-soft/80">第一幕 · 四条未来</div>
+                <div className="label text-red-soft/80">第一幕 · 路不止四条</div>
                 <h2 className="mt-1 font-serif text-2xl text-paper sm:text-3xl">先不选，先把每条路看清楚。</h2>
                 <p className="mt-1 text-xs text-paper/45">
                   点击任意档案，翻开这条路上的时间线、代价与证据。
@@ -338,6 +343,15 @@ export default function Cockpit({
               </div>
               <div className="flex items-center gap-3">
                 <span className="label hidden text-paper/30 sm:block">RED STRING / CASE BOARD</span>
+                {extraCustomAllowed && (
+                  <button
+                    onClick={onCustom}
+                    className="btn-ghost-dark inline-flex items-center gap-1.5 !px-3 !py-1.5 text-[11px]"
+                  >
+                    <PenLine className="h-3.5 w-3.5" />
+                    写第 {scenario.options.length + 1} 条
+                  </button>
+                )}
                 <button
                   onClick={onSpace}
                   className="btn-ghost-dark inline-flex items-center gap-1.5 !px-3 !py-1.5 text-[11px]"
@@ -378,7 +392,7 @@ export default function Cockpit({
               </svg>
 
               <div className="relative grid gap-4 sm:grid-cols-2">
-                {scenario.options.map((option, index) => (
+                {scenario.options.slice(0, 4).map((option, index) => (
                   <BranchCard
                     key={option.id}
                     option={option}
@@ -393,6 +407,46 @@ export default function Cockpit({
                   />
                 ))}
               </div>
+
+              {(scenario.options.length > 4 || extraCustomAllowed) && (
+                <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                  {scenario.options.slice(4).map((option, index) => (
+                    <BranchCard
+                      key={option.id}
+                      option={option}
+                      index={index + 4}
+                      dimensions={scenario.dimensions}
+                      active={option.id === current.id}
+                      fit={state.fit_scores?.[option.id]}
+                      onOpen={() => openBranch(option.id)}
+                      onTheater={() => onTheater(option.id)}
+                      onFailure={() => onFailure(option.id)}
+                      onExperiments={() => onExperiments(option.id)}
+                    />
+                  ))}
+
+                  {extraCustomAllowed && (
+                    <button
+                      onClick={onCustom}
+                      className={`group relative flex min-h-[190px] flex-col items-center justify-center gap-2 border border-dashed border-brass/40 bg-stage-2/35 p-6 text-center transition hover:border-brass/70 hover:bg-stage-2/55 ${
+                        scenario.options.length <= 4 ? 'sm:col-span-2' : ''
+                      }`}
+                    >
+                      <span className="border border-brass/40 px-2 py-1 font-mono text-[9px] tracking-[0.2em] text-brass/80">
+                        第 {String(scenario.options.length + 1).padStart(2, '0')} 条
+                      </span>
+                      <PenLine className="mt-1 h-6 w-6 text-brass/70" />
+                      <div className="font-serif text-xl text-paper">这条路由你写</div>
+                      <p className="max-w-sm text-xs leading-6 text-paper/45">
+                        模型给你四条主路；空白的那条，由你写。写进来，它会以一条假设进入推演。
+                      </p>
+                      <span className="mt-1 font-mono text-[10px] tracking-[0.16em] text-brass/70">
+                        ＋ 写进档案
+                      </span>
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
 
             {clarity && (
@@ -552,11 +606,11 @@ export default function Cockpit({
             </div>
 
             <div className="grid grid-cols-2 gap-2">
-              <button onClick={onJournal} className="btn-ink">
+              <button onClick={onJournal} className="btn-paper">
                 <BookOpen className="h-4 w-4" />
                 日志
               </button>
-              <button onClick={onExport} className="btn-ghost">
+              <button onClick={onExport} className="btn-ghost-dark !text-paper">
                 <Download className="h-4 w-4" />
                 导出
               </button>
@@ -590,7 +644,9 @@ export default function Cockpit({
                 <h2 className="mt-1 truncate font-serif text-2xl text-ink">{current.short}</h2>
                 <div className="mt-1 flex flex-wrap items-center gap-2 font-mono text-[10px] text-ink/50">
                   <span>{current.label}</span>
-                  {typeof currentFit === 'number' && <span>· 匹配 {Math.round(currentFit)}%</span>}
+                  {typeof currentFit === 'number' && (
+                    <span>· {current.id.startsWith('custom_') ? '待验证' : `匹配 ${Math.round(currentFit)}%`}</span>
+                  )}
                 </div>
               </div>
               <button
