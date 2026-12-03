@@ -226,16 +226,16 @@ flowchart TB
 | --- | --- |
 | ![space2](docs/screenshots/space_postgrad.png) | ![judge](docs/screenshots/judge_brief.png) |
 
-## 5.2 在线体验（评审期）
+## 5.2 在线体验（Render 稳定部署）
 
-- 公网地址：https://consistent-troubleshooting-syndrome-undefined.trycloudflare.com
-- 示例档案：https://consistent-troubleshooting-syndrome-undefined.trycloudflare.com/?demo=1
+- 公网地址：https://weidinggao.onrender.com
+- 示例档案：https://weidinggao.onrender.com/?demo=1
 - 评审速览：右上角「评审速览」→ 90 秒看懂五个创新、技术底座与验证路径
 - 3D 推演：进入示例档案 → 驾驶舱 → 3D 推演
 - 第二个场景：进入排练 → 选择「CASE 002 考研 vs 就业」→ 驾驶舱 / 3D 推演（标题为“把五条路”）
 - 第五条：驾驶舱底部空白档案卡「这条路由你写」→ 写进档案 → 3D 推演里出现第 6 条虚线路径
 
-> 当前使用 Cloudflare 快速隧道，评审期有效；若链接失效，按 [docs/公网体验.md](docs/公网体验.md) 重启。长期稳定部署见 Dockerfile / render.yaml。
+> 当前部署在 Render（新加坡，免费实例）。首次访问可能冷启动 30–60 秒；若需自建，Dockerfile / render.yaml 可复现。
 
 ---
 
@@ -367,8 +367,8 @@ npm run build
 - [x] 决策质量 6 维评分
 - [x] 第五条自定义路径 + AI 起稿
 - [ ] 20 人用户测试
-- [x] 2:18 演示视频（公网链接：https://consistent-troubleshooting-syndrome-undefined.trycloudflare.com/video/weidinggao_demo.mp4）
-- [x] 公网部署（Cloudflare 快速隧道）
+- [x] 2:18 演示视频（公网链接：https://weidinggao.onrender.com/video/weidinggao_demo.mp4）
+- [x] 公网部署（Render 稳定地址）
 
 ---
 
