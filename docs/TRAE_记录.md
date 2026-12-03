@@ -9,7 +9,7 @@
 |---|---|---|---|---|---|
 | 1 | 证据完整性回归测试 | `6b11098ac512a3a2e39dc5ab` | 2026-12-03 | 新增 `backend/test_integrity.py` | PASS：options 4 / evidence 12 / assumptions 6 / experiments 12；7 项引用校验 |
 | 2 | 决策质量 6 维评分 | `6b110a4fc512a3a2e39dc5bd` | 2026-12-03 | 新增 quality() + API + Journal 质量卡 | tsc 0；selftest 通过；质量 21→50 |
-| 3 | 待执行 | — | — | — | — |
+| 3 | 导出决策质量到 Markdown | `6b110c92c512a3a2e39dc5f3` | 2026-12-03 | engine.py +12、selftest.py +6 | EXPORT 3021 chars；quality export ok |
 
 ## 任务 1：证据完整性回归测试
 
@@ -28,6 +28,15 @@
 - **人工复核补强**：Journal 质量卡加免责声明“这不是对你人的评分，是这份稿子的证据密度。”；左栏加 NEXT REVISION 虚线卡；`纸面评分` 改为蓝色 Stamp。核心评分逻辑与卡片结构由 TRAE 任务完成。
 - **验证**：`npx tsc --noEmit` 0 错误；`python backend/selftest.py` 通过；API 流程 Q0 21 → theater 25 → failure 37 → 完成 1 个实验 41 → choose 50，六维随行为上升；截图 `docs/screenshots/journal_quality.png`。
 - **诚实说明**：质量分是“这份稿子做了多少可验证工作”的度量，不是对人的评分，也不是决策正确率；权重是产品设计选择，后续可用真实用户数据校准。
+
+## 任务 3：把决策质量写进导出 Markdown
+
+- **Session ID**：`6b110c92c512a3a2e39dc5f3`
+- **提示词摘要**：在 `engine.export_markdown` 中新增「决策质量（6 维）」章节（综合/六维/免责声明/建议），state 无 quality 时先计算；在 `selftest.py` 断言导出包含标题、免责声明与综合分。
+- **Agent 改动**：`backend/app/engine.py` +12、`backend/selftest.py` +6。
+- **说明**：导出里没有「决策清晰度」章节，Agent 将质量章节放在实验清单之后；语义正确。
+- **验证**：`python backend/selftest.py` exit 0；EXPORT 3021 chars；输出 `quality export ok`；导出含 21/100、六维、声明与建议。
+- **截图**：`docs/screenshots/trae_6b110c92c512a3a2e39dc5f3.png`。
 
 ## 复现方法
 

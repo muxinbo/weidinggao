@@ -29,6 +29,12 @@ def main() -> None:
     print("EXPORT", len(md), "chars")
     print(md.splitlines()[0])
 
+    quality = decision["state"].get("quality") or engine.quality(decision)
+    assert "决策质量（6 维）" in md, "导出缺少「决策质量（6 维）」章节"
+    assert "这不是对你人的评分" in md, "导出缺少质量声明"
+    assert str(quality["overall"]) in md, f"导出缺少综合分 {quality['overall']}"
+    print("quality export ok")
+
 
 if __name__ == "__main__":
     main()
