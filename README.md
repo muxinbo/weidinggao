@@ -324,7 +324,7 @@ npm run build
 - [ ] 第二个决策场景：考研 vs 就业
 - [ ] 决策质量 6 维评分
 - [ ] 20 人用户测试
-- [ ] 3 分钟演示视频
+- [x] 2:18 演示视频（公网链接：https://consistent-troubleshooting-syndrome-undefined.trycloudflare.com/video/weidinggao_demo.mp4）
 - [x] 公网部署（Cloudflare 快速隧道）
 
 ---
