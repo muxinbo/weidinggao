@@ -376,7 +376,7 @@ npm run build
 - [x] 决策质量 6 维评分
 - [x] 第五条自定义路径 + AI 起稿
 - [ ] 5 人小样本用户测试（进行中；真实数据完成后再勾选）
-- [x] 2:18 演示视频（公网链接：https://weidinggao.onrender.com/video/weidinggao_demo.mp4）
+- [x] 2:55 演示视频（公网链接：https://weidinggao.onrender.com/video/weidinggao_demo.mp4）
 - [x] 公网部署（Render 稳定地址）
 
 ---
