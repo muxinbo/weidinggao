@@ -1,21 +1,21 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { Html, OrbitControls, Sparkles } from '@react-three/drei'
-import * as THREE from 'three'
+import { Html, MeshReflectorMaterial, OrbitControls, Sparkles, SpotLight } from '@react-three/drei'
+import { Bloom, ChromaticAberration, EffectComposer, Noise, Vignette } from '@react-three/postprocessing'
+import { BlendFunction } from 'postprocessing'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ChevronLeft, FlaskConical, Gavel } from 'lucide-react'
-import type { Decision } from '../types'
-import { Stamp } from './ui'
+import { ArrowLeft, ArrowUpRight, ChevronRight, Volume2, VolumeX, X } from 'lucide-react'
+import * as THREE from 'three'
+import type { Decision, Option } from '../types'
+import { playClick, startAmbient, stopAmbient } from '../lib/sound'
 
-type Milestone = { period: string; title: string; evidence: number }
+const COLORS = ['#FF6B5A', '#5FB6E8', '#9BD08A', '#E8C27A']
 
-export type SpaceBranch = {
-  id: string
-  label: string
-  short: string
+type Branch = {
+  option: Option
+  fit: number
   color: string
-  fit?: number
-  thesis: string
-  milestones: Milestone[]
+  curve: THREE.CatmullRomCurve3
+  points: THREE.Vector3[]
 }
 
 type Props = {
@@ -28,57 +28,51 @@ type Props = {
   busy?: boolean
 }
 
-const SPACE_COLORS = ['#FF6B5A', '#5FB6E8', '#9BD08A', '#E8C27A']
-const spaceColor = (i: number) => SPACE_COLORS[i % SPACE_COLORS.length]
-
-function buildBranches(decision: Decision): SpaceBranch[] {
-  return decision.scenario.options.map((o) => ({
-    id: o.id,
-    label: o.label,
-    short: o.short,
-    color: o.color || '#C1272D',
-    fit: decision.state.fit_scores?.[o.id],
-    thesis: o.thesis,
-    milestones: o.timeline.map((t) => ({
-      period: t.period,
-      title: t.title,
-      evidence: t.evidence?.length || 0,
-    })),
-  }))
+function makeBranch(option: Option, index: number, total: number, fit: number): Branch {
+  const angle = (index - (total - 1) / 2) * 0.52
+  const points = [new THREE.Vector3(0, 0, 0)]
+  for (let i = 0; i < 4; i++) {
+    const r = 1.35 + i * 1.15
+    points.push(new THREE.Vector3(Math.sin(angle) * r, 0.08 + i * 0.08, -Math.cos(angle) * r))
+  }
+  return {
+    option,
+    fit,
+    color: COLORS[index % COLORS.length],
+    points,
+    curve: new THREE.CatmullRomCurve3(points, false, 'catmullrom', 0.5),
+  }
 }
 
 function NowNode() {
-  const ref = useRef<THREE.Mesh>(null)
-  useFrame(({ clock }) => {
-    const t = clock.getElapsedTime()
-    if (ref.current) ref.current.rotation.y = t * 0.35
+  const ring = useRef<THREE.Group>(null)
+  useFrame((_, d) => {
+    if (ring.current) ring.current.rotation.y += d * 0.18
   })
+
   return (
     <group>
-      <mesh ref={ref}>
-        <icosahedronGeometry args={[0.22, 1]} />
-        <meshBasicMaterial color="#FF6B5A" wireframe toneMapped={false} />
+      <mesh>
+        <icosahedronGeometry args={[0.24, 1]} />
+        <meshBasicMaterial color="#E9DFC7" wireframe transparent opacity={0.45} />
       </mesh>
-      <mesh scale={2.4}>
-        <icosahedronGeometry args={[0.22, 1]} />
-        <meshBasicMaterial
-          color="#FF6B5A"
-          wireframe
-          transparent
-          opacity={0.18}
-          blending={THREE.AdditiveBlending}
-          depthWrite={false}
-          toneMapped={false}
-        />
+      <mesh>
+        <sphereGeometry args={[0.085, 20, 20]} />
+        <meshBasicMaterial color="#FF6B5A" toneMapped={false} />
       </mesh>
-      <mesh rotation={[Math.PI / 2, 0, 0]}>
-        <torusGeometry args={[0.36, 0.012, 8, 64]} />
-        <meshBasicMaterial color="#E8C27A" transparent opacity={0.7} toneMapped={false} />
-      </mesh>
-      <Html position={[0, -0.55, 0]} center distanceFactor={10} style={{ pointerEvents: 'none' }}>
-        <div className="whitespace-nowrap font-mono text-[9px] tracking-[0.25em] text-paper/55">
-          现在
-        </div>
+      <group ref={ring}>
+        <mesh rotation-x={Math.PI / 2}>
+          <torusGeometry args={[0.42, 0.006, 8, 64]} />
+          <meshBasicMaterial color="#C1272D" transparent opacity={0.7} />
+        </mesh>
+        <mesh rotation-y={Math.PI / 2}>
+          <torusGeometry args={[0.56, 0.004, 8, 64]} />
+          <meshBasicMaterial color="#C1272D" transparent opacity={0.35} />
+        </mesh>
+      </group>
+      <pointLight color="#FF6B5A" intensity={1.4} distance={5} />
+      <Html position={[0, -0.52, 0]} center distanceFactor={10} style={{ pointerEvents: 'none' }}>
+        <div className="whitespace-nowrap font-mono text-[10px] tracking-[0.2em] text-paper/60">现在</div>
       </Html>
     </group>
   )
@@ -86,508 +80,498 @@ function NowNode() {
 
 function BranchPath({
   branch,
-  index,
-  total,
   active,
-  anySelected,
-  onSelect,
+  dim,
+  onPick,
 }: {
-  branch: SpaceBranch
-  index: number
-  total: number
+  branch: Branch
   active: boolean
-  anySelected: boolean
-  onSelect: () => void
+  dim: boolean
+  onPick: () => void
 }) {
-  const [hover, setHover] = useState(false)
-  const [hoverNode, setHoverNode] = useState<{ pos: THREE.Vector3; period: string; title: string } | null>(null)
-  const dim = anySelected && !active
-  const color = spaceColor(index)
-  const opacity = dim ? 0.1 : active ? 1 : hover ? 0.95 : 0.78
-
-  const points = useMemo(() => {
-    const angle = (index - (total - 1) / 2) * 0.56
-    const arr: THREE.Vector3[] = [new THREE.Vector3(0, 0, 0)]
-    branch.milestones.forEach((_, i) => {
-      const r = 1.35 + i * 1.15
-      arr.push(
-        new THREE.Vector3(
-          Math.sin(angle) * r,
-          0.1 + i * 0.07,
-          -Math.cos(angle) * r
-        )
-      )
-    })
-    return arr
-  }, [branch.milestones, index, total])
-
-  const curve = useMemo(
-    () => new THREE.CatmullRomCurve3(points, false, 'catmullrom', 0.4),
-    [points]
+  const core = useMemo(() => new THREE.TubeGeometry(branch.curve, 96, 0.03, 8, false), [branch.curve])
+  const glow = useMemo(() => new THREE.TubeGeometry(branch.curve, 96, 0.09, 8, false), [branch.curve])
+  const mat = useRef<THREE.ShaderMaterial>(null)
+  const uniforms = useMemo(
+    () => ({
+      uColor: { value: new THREE.Color(branch.color) },
+      uTime: { value: 0 },
+      uActive: { value: 0.7 },
+    }),
+    [branch.color],
   )
 
-  const end = points[points.length - 1]
-
-  const flowRef = useRef<THREE.Mesh>(null)
-  useFrame(({ clock }) => {
-    if (!flowRef.current) return
-    const t = (clock.getElapsedTime() * 0.14 + index * 0.23) % 1
-    flowRef.current.position.copy(curve.getPointAt(t))
+  useFrame((_, d) => {
+    if (!mat.current) return
+    mat.current.uniforms.uTime.value += d
+    const target = dim ? 0.12 : active ? 1 : 0.62
+    mat.current.uniforms.uActive.value += (target - mat.current.uniforms.uActive.value) * 0.08
   })
+
+  const end = branch.points[branch.points.length - 1]
 
   return (
     <group>
-      <group
-        onPointerOver={(e) => {
-          e.stopPropagation()
-          setHover(true)
-        }}
-        onPointerOut={() => setHover(false)}
+      <mesh geometry={glow}>
+        <shaderMaterial
+          ref={mat}
+          uniforms={uniforms}
+          transparent
+          depthWrite={false}
+          blending={THREE.AdditiveBlending}
+          side={THREE.DoubleSide}
+          vertexShader="varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }"
+          fragmentShader="uniform vec3 uColor; uniform float uTime; uniform float uActive; varying vec2 vUv;
+            void main(){
+              float flow = 0.5 + 0.5 * sin(vUv.x * 22.0 - uTime * 2.2);
+              float pulse = smoothstep(0.35, 1.0, flow);
+              vec3 col = mix(uColor * 0.5, uColor * 1.9, pulse);
+              gl_FragColor = vec4(col, uActive * (0.16 + 0.84 * pulse));
+            }"
+        />
+      </mesh>
+
+      <mesh
+        geometry={core}
         onClick={(e) => {
           e.stopPropagation()
-          onSelect()
+          onPick()
+        }}
+        onPointerOver={() => {
+          document.body.style.cursor = 'pointer'
+        }}
+        onPointerOut={() => {
+          document.body.style.cursor = 'auto'
         }}
       >
-        <mesh>
-          <tubeGeometry args={[curve, 80, active ? 0.045 : 0.032, 8, false]} />
-          <meshBasicMaterial color={color} transparent opacity={opacity} toneMapped={false} />
-        </mesh>
-        <mesh>
-          <tubeGeometry args={[curve, 80, active ? 0.11 : 0.075, 8, false]} />
-          <meshBasicMaterial
-            color={color}
-            transparent
-            opacity={dim ? 0.02 : active ? 0.16 : 0.08}
-            blending={THREE.AdditiveBlending}
-            depthWrite={false}
-            toneMapped={false}
-          />
-        </mesh>
-        <mesh ref={flowRef}>
-          <sphereGeometry args={[0.035, 8, 8]} />
-          <meshBasicMaterial
-            color="#FFF6E6"
-            transparent
-            opacity={dim ? 0.15 : 0.9}
-            blending={THREE.AdditiveBlending}
-            depthWrite={false}
-            toneMapped={false}
-          />
-        </mesh>
-      </group>
+        <meshBasicMaterial
+          color="#FFF6E6"
+          transparent
+          opacity={active ? 0.95 : dim ? 0.12 : 0.5}
+          blending={THREE.AdditiveBlending}
+          depthWrite={false}
+        />
+      </mesh>
 
-      {points.slice(1).map((p, i) => {
-        const m = branch.milestones[i]
-        if (!m) return null
-        return (
-          <group key={`${branch.id}-${i}`} position={p}>
-            <mesh
-              onPointerOver={(e) => {
-                e.stopPropagation()
-                setHoverNode({ pos: p, period: m.period, title: m.title })
-              }}
-              onPointerOut={() => setHoverNode(null)}
-              onClick={(e) => {
-                e.stopPropagation()
-                onSelect()
-              }}
-            >
-              <sphereGeometry args={[active ? 0.075 : 0.055, 16, 16]} />
-              <meshBasicMaterial
-                color={color}
-                transparent
-                opacity={dim ? 0.2 : 1}
-                toneMapped={false}
-              />
+      {branch.points.slice(1).map((p, i) => (
+        <group key={i} position={p}>
+          <mesh
+            onClick={(e) => {
+              e.stopPropagation()
+              onPick()
+            }}
+          >
+            <sphereGeometry args={[active ? 0.075 : 0.055, 16, 16]} />
+            <meshStandardMaterial
+              color={branch.color}
+              emissive={branch.color}
+              emissiveIntensity={active ? 2.6 : 1.4}
+              toneMapped={false}
+            />
+          </mesh>
+          <mesh>
+            <sphereGeometry args={[0.14, 16, 16]} />
+            <meshBasicMaterial
+              color={branch.color}
+              transparent
+              opacity={dim ? 0.02 : 0.1}
+              blending={THREE.AdditiveBlending}
+              depthWrite={false}
+            />
+          </mesh>
+          {branch.option.timeline[i]?.evidence?.slice(0, 2).map((ev, j) => (
+            <mesh key={ev} position={[0.16 * Math.cos(j * 2.1), 0.1, 0.16 * Math.sin(j * 2.1)]}>
+              <sphereGeometry args={[0.012, 8, 8]} />
+              <meshBasicMaterial color="#E9DFC7" transparent opacity={dim ? 0.15 : 0.7} />
             </mesh>
-            <mesh scale={2.6}>
-              <sphereGeometry args={[active ? 0.075 : 0.055, 16, 16]} />
-              <meshBasicMaterial
-                color={color}
-                transparent
-                opacity={dim ? 0.02 : 0.16}
-                blending={THREE.AdditiveBlending}
-                depthWrite={false}
-                toneMapped={false}
-              />
-            </mesh>
-
-            {Array.from({ length: Math.min(m.evidence, 3) }).map((_, k) => (
-              <mesh key={k} position={[p.x + 0.07 + k * 0.06, p.y + 0.09, p.z + 0.07]}>
-                <sphereGeometry args={[0.013, 6, 6]} />
-                <meshBasicMaterial color="#E9DFC7" transparent opacity={dim ? 0.1 : 0.75} />
-              </mesh>
-            ))}
-
-            {active && (
-              <Html
-                position={[0, -0.24, 0]}
-                center
-                distanceFactor={11}
-                style={{ pointerEvents: 'none' }}
-              >
-                <div className="whitespace-nowrap font-mono text-[8px] text-paper/45">
-                  {m.period}
-                </div>
-              </Html>
-            )}
-          </group>
-        )
-      })}
+          ))}
+        </group>
+      ))}
 
       <Html
-        position={[end.x * 1.02, end.y + 0.42, end.z * 1.02]}
+        position={[end.x, end.y + 0.42, end.z]}
         center
-        distanceFactor={10}
+        distanceFactor={9}
+        zIndexRange={[30, 0]}
         style={{ pointerEvents: 'none' }}
       >
-        <div
-          className={`whitespace-nowrap rounded-sm border px-1.5 py-0.5 font-mono text-[9px] ${
-            active
-              ? 'border-paper/40 bg-paper text-ink'
-              : 'border-paper/25 bg-[#0B0A08]/85 text-paper/75'
-          }`}
-        >
-          {branch.short}
-          {branch.fit != null ? ` · ${Math.round(branch.fit)}%` : ''}
+        <div className="whitespace-nowrap text-center">
+          <div className="font-mono text-[10px] uppercase tracking-[0.18em] text-paper/60">{branch.option.label}</div>
+          <div className="mt-0.5 font-mono text-[11px] text-paper/90">
+            {branch.option.short} · {branch.fit}%
+          </div>
         </div>
       </Html>
 
-      {hoverNode && (
-        <Html
-          position={[hoverNode.pos.x, hoverNode.pos.y + 0.3, hoverNode.pos.z]}
-          center
-          distanceFactor={9}
-          style={{ pointerEvents: 'none' }}
-        >
-          <div className="w-[170px] rounded-sm border border-paper/20 bg-[#0B0A08]/95 px-2 py-1.5 shadow-xl backdrop-blur">
-            <div className="font-mono text-[8px] tracking-[0.15em] text-brass/80">
-              {hoverNode.period}
-            </div>
-            <div className="mt-0.5 text-[10px] leading-4 text-paper/80">{hoverNode.title}</div>
-          </div>
-        </Html>
-      )}
+      {/* period labels live in the dossier panel */}
     </group>
   )
 }
 
-function SelectedCard({
-  branch,
-  onTheater,
-  onExperiments,
-  busy,
+function CameraRig({ onDone }: { onDone: () => void }) {
+  const { camera, size } = useThree()
+  const start = useRef(performance.now())
+  const done = useRef(false)
+
+  useFrame(() => {
+    if (done.current) return
+    const t = Math.min(1, (performance.now() - start.current) / 2600)
+    const e = 1 - Math.pow(1 - t, 3)
+    const narrow = size.width / Math.max(size.height, 1) < 0.9
+    const endZ = narrow ? 14.2 : 9.2
+    camera.position.set(0, 0.9 + (narrow ? 4.5 : 2.5) * e, 17 - (17 - endZ) * e)
+    camera.lookAt(0, 0.3, -1.2)
+    if (t >= 1) {
+      done.current = true
+      onDone()
+    }
+  })
+
+  return null
+}
+
+function PostFX() {
+  const { size } = useThree()
+  const narrow = size.width / Math.max(size.height, 1) < 0.9
+
+  if (narrow) {
+    return (
+      <EffectComposer multisampling={0}>
+        <Bloom intensity={1.05} luminanceThreshold={0.18} luminanceSmoothing={0.4} mipmapBlur />
+        <Vignette offset={0.18} darkness={0.9} />
+      </EffectComposer>
+    )
+  }
+
+  return (
+    <EffectComposer multisampling={0}>
+      <Bloom intensity={1.05} luminanceThreshold={0.18} luminanceSmoothing={0.4} mipmapBlur />
+      <ChromaticAberration offset={new THREE.Vector2(0.0006, 0.0006)} radialModulation={false} modulationOffset={0} />
+      <Noise opacity={0.025} blendFunction={BlendFunction.OVERLAY} />
+      <Vignette offset={0.18} darkness={0.9} />
+    </EffectComposer>
+  )
+}
+
+function SpaceScene({
+  branches,
+  picked,
+  onPick,
+  ready,
+  onReady,
 }: {
-  branch: SpaceBranch
-  onTheater: (id: string) => void
-  onExperiments: (id: string) => void
-  busy?: boolean
+  branches: Branch[]
+  picked: string | null
+  onPick: (id: string) => void
+  ready: boolean
+  onReady: () => void
 }) {
   return (
-    <div className="sheet p-4">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <div className="label-xs text-ink/40">SELECTED BRANCH</div>
-          <div className="mt-1 font-serif text-lg leading-tight text-ink">{branch.label}</div>
-        </div>
-        {branch.fit != null && <Stamp tone="red">{Math.round(branch.fit)}%</Stamp>}
-      </div>
+    <>
+      <color attach="background" args={['#05070A']} />
+      <fog attach="fog" args={['#05070A', 10, 30]} />
 
-      <p className="mt-3 text-[12px] leading-6 text-ink/70">{branch.thesis}</p>
+      <ambientLight intensity={0.45} />
+      <directionalLight position={[4, 8, 3]} intensity={0.8} color="#FFE8C9" />
+      <SpotLight
+        position={[0, 7, 1]}
+        angle={0.5}
+        penumbra={0.9}
+        intensity={2.6}
+        color="#FFD9A0"
+        distance={20}
+        attenuation={6}
+        anglePower={4}
+        volumetric
+      />
+      <pointLight position={[3, 1.2, -3]} intensity={1.2} color="#5FB6E8" distance={9} />
+      <pointLight position={[-3, 0.8, -2]} intensity={0.8} color="#C1272D" distance={9} />
 
-      <div className="mt-3 space-y-2 border-t border-ink/10 pt-3">
-        {branch.milestones.map((m, i) => (
-          <div key={i} className="flex gap-2 text-[11px] leading-5">
-            <span className="w-9 shrink-0 font-mono text-[9px] text-ink/40">{m.period}</span>
-            <span className="text-ink/75">{m.title}</span>
-          </div>
+      <mesh rotation-x={-Math.PI / 2} position={[0, -0.03, 0]}>
+        <planeGeometry args={[40, 40]} />
+        <MeshReflectorMaterial
+          blur={[400, 120]}
+          resolution={512}
+          mixBlur={1}
+          mixStrength={32}
+          roughness={0.95}
+          depthScale={1.2}
+          minDepthThreshold={0.4}
+          maxDepthThreshold={1.4}
+          color="#06080C"
+          metalness={0.6}
+          mirror={0.35}
+        />
+      </mesh>
+      <gridHelper args={[30, 30, '#2A1A16', '#120F0C']} position={[0, -0.02, 0]} />
+      <mesh rotation-x={-Math.PI / 2} position={[0, 0, 0]}>
+        <ringGeometry args={[3.2, 3.24, 96]} />
+        <meshBasicMaterial color="#C1272D" transparent opacity={0.35} />
+      </mesh>
+
+      <NowNode />
+      {branches.map((b) => (
+        <BranchPath
+          key={b.option.id}
+          branch={b}
+          active={picked === b.option.id}
+          dim={!!picked && picked !== b.option.id}
+          onPick={() => onPick(b.option.id)}
+        />
+      ))}
+
+      <Sparkles count={80} scale={[10, 4, 8]} size={1.4} speed={0.2} color="#D6B77E" opacity={0.5} />
+
+      <OrbitControls
+        enabled={ready}
+        target={[0, 0.2, -1.2]}
+        enablePan={false}
+        minDistance={6}
+        maxDistance={18}
+        autoRotate={ready && !picked}
+        autoRotateSpeed={0.22}
+        enableDamping
+        dampingFactor={0.06}
+      />
+      <CameraRig onDone={onReady} />
+      <PostFX />
+    </>
+  )
+}
+
+function EmptyPanel({ branches, onPick }: { branches: Branch[]; onPick: (id: string) => void }) {
+  return (
+    <div className="sheet p-5 text-ink sm:p-6">
+      <div className="font-mono text-[9px] uppercase tracking-[0.24em] text-ink/45">SELECT A BRANCH</div>
+      <h2 className="mt-2 font-serif text-2xl leading-snug">先点一条路，<br />再翻开它。</h2>
+      <p className="mt-3 text-[12.5px] leading-6 text-ink/65">
+        四条分支在同一个空间里。点击任意一条发光的线，或点击下方图例。
+      </p>
+      <div className="mt-5 space-y-1.5">
+        {branches.map((b) => (
+          <button
+            key={b.option.id}
+            onClick={() => onPick(b.option.id)}
+            className="flex w-full items-center gap-3 border-b border-ink/10 px-1 py-2 text-left transition hover:bg-ink/[0.04]"
+          >
+            <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: b.color }} />
+            <span className="min-w-0 flex-1 truncate font-serif text-[14px]">{b.option.short}</span>
+            <span className="font-mono text-[10px] text-ink/45">{b.fit}%</span>
+            <ChevronRight className="h-3.5 w-3.5 text-ink/30" />
+          </button>
         ))}
       </div>
+      <div className="mt-5 border-t border-ink/10 pt-4">
+        <div className="font-mono text-[9px] uppercase tracking-[0.2em] text-ink/40">HOW TO READ</div>
+        <ul className="mt-2 space-y-1 text-[11.5px] leading-5 text-ink/60">
+          <li>线的颜色 = 一条未来</li>
+          <li>节点 = 一个可以提前验证的假设</li>
+          <li>白点 = 证据；点击分支查看完整档案</li>
+        </ul>
+      </div>
+      <div className="mt-4 border-l-2 border-red/60 pl-3 text-[11.5px] italic leading-5 text-ink/55">
+        结构性事实：你不需要一次选对。四条路，可以先用两周的低成本实验，分别验证其中一段。
+      </div>
+    </div>
+  )
+}
 
-      <div className="mt-4 flex gap-2">
-        <button
-          onClick={() => onTheater(branch.id)}
-          disabled={busy}
-          className="btn-ink inline-flex flex-1 items-center justify-center gap-1.5 !px-2 !py-2 text-[11px] disabled:opacity-50"
-        >
-          <Gavel className="h-3.5 w-3.5" />
-          开庭
+function SelectedPanel({
+  branch,
+  busy,
+  onClose,
+  onTheater,
+  onExperiments,
+}: {
+  branch: Branch
+  busy?: boolean
+  onClose: () => void
+  onTheater: () => void
+  onExperiments: () => void
+}) {
+  return (
+    <div className="sheet p-5 text-ink sm:p-6">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <div className="font-mono text-[9px] uppercase tracking-[0.24em] text-ink/45">SELECTED BRANCH</div>
+          <div className="mt-1 flex items-baseline gap-2">
+            <span className="h-2 w-2 rounded-full" style={{ background: branch.color }} />
+            <h2 className="font-serif text-xl leading-tight">{branch.option.short}</h2>
+          </div>
+          <div className="mt-1 font-mono text-[10px] text-ink/45">
+            匹配 {branch.fit}% · {branch.option.label}
+          </div>
+        </div>
+        <button onClick={onClose} className="text-ink/40 transition hover:text-ink" aria-label="关闭">
+          <X className="h-4 w-4" />
         </button>
-        <button
-          onClick={() => onExperiments(branch.id)}
-          disabled={busy}
-          className="btn-ghost inline-flex flex-1 items-center justify-center gap-1.5 !px-2 !py-2 text-[11px] disabled:opacity-50"
-        >
-          <FlaskConical className="h-3.5 w-3.5" />
-          实验
+      </div>
+
+      <p className="mt-4 border-l-2 border-red/50 pl-3 font-serif text-[13px] leading-6 text-ink/80">
+        {branch.option.thesis}
+      </p>
+
+      <div className="mt-5">
+        <div className="font-mono text-[9px] uppercase tracking-[0.2em] text-ink/40">四年时间线</div>
+        <div className="mt-3 space-y-3">
+          {branch.option.timeline.map((n) => (
+            <div key={n.period} className="flex gap-3">
+              <div className="w-12 shrink-0 pt-0.5 font-mono text-[9px] text-ink/40">{n.period}</div>
+              <div className="min-w-0 border-l border-ink/15 pl-3">
+                <div className="font-serif text-[13px] leading-snug">{n.title}</div>
+                <div className="mt-0.5 text-[11px] leading-5 text-ink/55">{n.detail}</div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="mt-6 flex flex-wrap gap-2">
+        <button onClick={onTheater} disabled={busy} className="btn-seal inline-flex items-center gap-2 !px-3 !py-2 !text-[12px]">
+          开庭 <ArrowUpRight className="h-3.5 w-3.5" />
+        </button>
+        <button onClick={onExperiments} disabled={busy} className="btn-ink inline-flex items-center gap-2 !px-3 !py-2 !text-[12px]">
+          实验 <ArrowUpRight className="h-3.5 w-3.5" />
+        </button>
+        <button onClick={onClose} className="btn-ghost inline-flex items-center gap-2 !px-3 !py-2 !text-[12px]">
+          回到全景
         </button>
       </div>
     </div>
   )
 }
 
-function CameraRig() {
-  const { camera, size } = useThree()
+export default function DecisionSpace({ decision, onSelect, onTheater, onExperiments, onBack, busy }: Props) {
+  const branches = useMemo(() => {
+    const options = decision.scenario.options
+    return options.map((option, index) =>
+      makeBranch(option, index, options.length, Math.round(decision.state.fit_scores?.[option.id] ?? 0)),
+    )
+  }, [decision])
 
-  useEffect(() => {
-    const aspect = size.width / Math.max(size.height, 1)
-    const narrow = aspect < 0.9
-    const cam = camera as THREE.PerspectiveCamera
-    cam.position.set(0, narrow ? 5.2 : 3.4, narrow ? 14.2 : 9.2)
-    cam.fov = narrow ? 55 : 42
-    cam.updateProjectionMatrix()
-    cam.lookAt(0, 0.2, -1.2)
-  }, [camera, size.width, size.height])
-
-  return null
-}
-
-export default function DecisionSpace({
-  decision,
-  onSelect,
-  onTheater,
-  onExperiments,
-  onBack,
-  busy,
-}: Props) {
   const [picked, setPicked] = useState<string | null>(null)
-  const branches = useMemo(() => buildBranches(decision), [decision])
-  const current = branches.find((b) => b.id === picked) || null
-  const nodeCount = branches.reduce((n, b) => n + b.milestones.length, 0)
+  const [ready, setReady] = useState(false)
+  const [sound, setSound] = useState(false)
 
-  const selectBranch = (id: string) => {
+  useEffect(() => () => stopAmbient(), [])
+
+  const pick = (id: string) => {
     setPicked(id)
     onSelect(id)
+    if (sound) playClick()
   }
 
+  const toggleSound = () => {
+    if (sound) {
+      stopAmbient()
+      setSound(false)
+    } else {
+      startAmbient()
+      setSound(true)
+    }
+  }
+
+  const current = branches.find((b) => b.option.id === picked) ?? null
+
   return (
-    <div className="mx-auto max-w-[1180px] px-4 pb-16 pt-6 sm:px-8">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="max-w-2xl">
-          <div className="label text-brass">ACT 02 · 推演</div>
-          <h1 className="headline mt-3 text-3xl leading-[1.15] text-paper sm:text-5xl">
+    <div className="fixed inset-0 z-40 overflow-hidden bg-[#05070A] text-paper">
+      <Canvas
+        className="!absolute inset-0"
+        dpr={[1, 1.7]}
+        gl={{
+          antialias: false,
+          toneMapping: THREE.ACESFilmicToneMapping,
+          toneMappingExposure: 1.12,
+          powerPreference: 'high-performance',
+        }}
+        camera={{ position: [0, 0.9, 17], fov: 42 }}
+      >
+        <SpaceScene branches={branches} picked={picked} onPick={pick} ready={ready} onReady={() => setReady(true)} />
+      </Canvas>
+
+      <div className="pointer-events-none absolute inset-0 z-10">
+        <div className="pointer-events-auto absolute left-4 top-4 flex items-center gap-3 sm:left-6 sm:top-6">
+          <button
+            onClick={onBack}
+            className="inline-flex items-center gap-1.5 border border-paper/15 bg-stage/50 px-2.5 py-1.5 font-mono text-[10px] text-paper/70 backdrop-blur transition hover:border-paper/35 hover:text-paper"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" /> 返回档案板
+          </button>
+          <div className="hidden sm:block">
+            <div className="label text-brass/70">DECISION SPACE</div>
+            <div className="font-mono text-[10px] tracking-[0.2em] text-paper/45">决策推演空间</div>
+          </div>
+        </div>
+
+        <div className="pointer-events-auto absolute right-4 top-4 flex items-center gap-2 sm:right-6 sm:top-6">
+          <div className="hidden text-right font-mono text-[9px] leading-4 text-paper/40 sm:block">
+            SIM ENGINE v0.1
+            <br />
+            BRANCHES 04 / NODES 16
+          </div>
+          <button
+            onClick={toggleSound}
+            className="grid h-8 w-8 place-items-center border border-paper/15 bg-stage/50 text-paper/60 backdrop-blur transition hover:border-paper/35 hover:text-paper"
+            aria-label={sound ? '关闭声音' : '开启声音'}
+          >
+            {sound ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
+          </button>
+        </div>
+
+        <div className="absolute left-4 top-16 max-w-[70%] sm:left-6 sm:top-24">
+          <div className="label text-red-soft/80">ACT 02 · 推演</div>
+          <h1 className="headline mt-3 text-[34px] leading-[1.05] text-paper sm:text-5xl lg:text-6xl">
             把四条未来，
-            <br className="hidden sm:block" />
-            放进同一个空间。
+            <br />
+            <span className="text-brass">放进同一个空间。</span>
           </h1>
-          <p className="mt-4 max-w-xl text-sm leading-7 text-paper/50">
+          <p className="mt-3 hidden max-w-md text-[12.5px] leading-6 text-paper/50 sm:block">
             拖拽旋转，点击任意一条分支——它的节点、证据与代价会在这里展开。
           </p>
         </div>
-        <button
-          onClick={onBack}
-          className="btn-ghost-dark inline-flex items-center gap-2"
-        >
-          <ChevronLeft className="h-4 w-4" />
-          返回档案板
-        </button>
-      </div>
 
-      <div className="mt-7 grid gap-4 min-[1080px]:grid-cols-[minmax(0,1fr)_320px]">
-        <div
-          className="relative h-[60vh] min-h-[460px] overflow-hidden border border-paper/10 bg-[#05070A] min-[1080px]:h-[560px]"
-          style={{
-            background:
-              'radial-gradient(ellipse at 50% 32%, #151C27 0%, #05070A 58%, #030405 100%)',
-          }}
-        >
-          <Canvas
-            dpr={[1, 1.8]}
-            camera={{ position: [0, 3.4, 9.2], fov: 42 }}
-            gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
-          >
-            <fog attach="fog" args={['#05070A', 12, 26]} />
-        <CameraRig />
-
-            <ambientLight intensity={0.85} />
-            <directionalLight position={[4, 6, 5]} intensity={1.5} color="#E9DFC7" />
-            <pointLight position={[-3, 1.2, 0]} intensity={36} distance={8} color="#C1272D" />
-            <pointLight position={[3, 2.4, -2]} intensity={28} distance={9} color="#2F4F63" />
-            <pointLight position={[0, 1.6, 2]} intensity={22} distance={7} color="#B08D57" />
-
-            <gridHelper args={[26, 26, '#3A2E22', '#1A1510']} position={[0, -0.75, 0]} />
-
-            <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.74, -1.2]}>
-              <ringGeometry args={[3.2, 3.23, 96]} />
-              <meshBasicMaterial
-                color="#C1272D"
-                transparent
-                opacity={0.28}
-                side={THREE.DoubleSide}
-                toneMapped={false}
-              />
-            </mesh>
-            <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.74, -1.2]}>
-              <ringGeometry args={[4.6, 4.62, 96]} />
-              <meshBasicMaterial
-                color="#2F4F63"
-                transparent
-                opacity={0.2}
-                side={THREE.DoubleSide}
-                toneMapped={false}
-              />
-            </mesh>
-
-            <Sparkles
-              count={70}
-              scale={[14, 4.5, 9]}
-              size={1.8}
-              speed={0.25}
-              opacity={0.5}
-              color="#D6B77E"
-            />
-
-            <NowNode />
-
-            {branches.map((b, i) => (
-              <BranchPath
-                key={b.id}
-                branch={b}
-                index={i}
-                total={branches.length}
-                active={picked === b.id}
-                anySelected={!!picked}
-                onSelect={() => selectBranch(b.id)}
-              />
-            ))}
-
-            <OrbitControls
-              enableDamping
-              dampingFactor={0.06}
-              enablePan={false}
-              minDistance={6}
-              maxDistance={18}
-              maxPolarAngle={Math.PI * 0.55}
-              autoRotate={!picked}
-              autoRotateSpeed={0.3}
-              target={[0, 0.2, -1.2]}
-            />
-          </Canvas>
-
-          <div className="pointer-events-none absolute inset-0 z-10">
-            <div className="absolute left-3 top-3 h-5 w-5 border-l border-t border-brass/50" />
-            <div className="absolute right-3 top-3 h-5 w-5 border-r border-t border-brass/50" />
-            <div className="absolute bottom-3 left-3 h-5 w-5 border-b border-l border-brass/50" />
-            <div className="absolute bottom-3 right-3 h-5 w-5 border-b border-r border-brass/50" />
-            <div
-              className="absolute inset-0 opacity-[0.05]"
-              style={{
-                backgroundImage:
-                  'repeating-linear-gradient(0deg, transparent 0, transparent 2px, #E9DFC7 2px, #E9DFC7 3px)',
-              }}
-            />
-            <div
-              className="absolute inset-0"
-              style={{
-                background:
-                  'radial-gradient(ellipse at 50% 45%, transparent 42%, rgba(3,4,6,0.6) 100%)',
-              }}
-            />
-          </div>
-
-          <div className="pointer-events-none absolute left-5 top-4 z-20">
-            <div className="font-mono text-[9px] uppercase tracking-[0.35em] text-brass/70">
-              DECISION SPACE
-            </div>
-            <div className="mt-1 font-serif text-lg text-paper">决策推演空间</div>
-          </div>
-
-          <div className="pointer-events-none absolute right-5 top-4 z-20 hidden text-right font-mono text-[9px] text-paper/35 sm:block">
-            <div>SIM ENGINE v0.1</div>
-            <div className="mt-1">
-              BRANCHES {String(branches.length).padStart(2, '0')} / NODES{' '}
-              {String(nodeCount).padStart(2, '0')}
-            </div>
-          </div>
-
-          <div className="absolute bottom-3 left-3 right-3 z-20 grid grid-cols-2 gap-1.5 sm:bottom-4 sm:left-5 sm:right-auto sm:flex sm:max-w-[72%] sm:flex-wrap sm:gap-x-2.5 sm:gap-y-1.5">
-            {branches.map((b, i) => (
-              <button
-                key={b.id}
-                onClick={() => selectBranch(b.id)}
-                className={`flex items-center justify-center gap-1.5 rounded-sm border bg-stage/55 px-2 py-1 font-mono text-[10px] backdrop-blur-[2px] transition sm:text-[9px] ${
-                  picked === b.id
-                    ? 'border-paper/40 bg-paper/10 text-paper'
-                    : 'border-paper/10 text-paper/40 hover:text-paper/75'
-                }`}
-              >
-                <span
-                  className="h-1.5 w-1.5 rounded-full"
-                  style={{ backgroundColor: spaceColor(i) }}
-                />
-                {b.short}
-              </button>
-            ))}
-          </div>
-
-          <div className="pointer-events-none absolute bottom-4 right-5 z-20 hidden font-mono text-[9px] text-paper/30 sm:block">
-            拖拽旋转 · 滚轮缩放 · 点击分支
-          </div>
-        </div>
-
-        <aside className="space-y-3">
+        <div className="pointer-events-auto absolute inset-x-0 bottom-0 max-h-[48vh] overflow-y-auto p-3 sm:inset-x-auto sm:right-6 sm:top-24 sm:bottom-6 sm:max-h-none sm:w-[360px] sm:p-0">
           {current ? (
-            <SelectedCard
+            <SelectedPanel
               branch={current}
-              onTheater={onTheater}
-              onExperiments={onExperiments}
               busy={busy}
+              onClose={() => setPicked(null)}
+              onTheater={() => onTheater(current.option.id)}
+              onExperiments={() => onExperiments(current.option.id)}
             />
           ) : (
-            <div className="sheet p-4">
-              <div className="label-xs text-ink/40">SELECT A BRANCH</div>
-              <div className="mt-2 font-serif text-lg leading-tight text-ink">
-                先点一条路，再翻开它。
-              </div>
-              <p className="mt-2 text-[12px] leading-6 text-ink/60">
-                四条分支都在同一个空间里。点击任意一条发光的线，或点击下方图例。
-              </p>
-              <div className="mt-3 space-y-1.5 border-t border-ink/10 pt-3">
-                {branches.map((b) => (
-                  <button
-                    key={b.id}
-                    onClick={() => selectBranch(b.id)}
-                    className="flex w-full items-center justify-between gap-2 text-left"
-                  >
-                    <span className="flex items-center gap-2 text-[12px] text-ink/75">
-                      <span
-                        className="h-1.5 w-1.5 rounded-full"
-                        style={{ backgroundColor: b.color }}
-                      />
-                      {b.short}
-                    </span>
-                    {b.fit != null && (
-                      <span className="font-mono text-[10px] text-ink/40">
-                        {Math.round(b.fit)}%
-                      </span>
-                    )}
-                  </button>
-                ))}
-              </div>
-            </div>
+            <EmptyPanel branches={branches} onPick={pick} />
           )}
+        </div>
 
-          <div className="border border-paper/10 bg-stage-2/60 p-4">
-            <div className="label-xs text-paper/35">HOW TO READ</div>
-            <ul className="mt-2 space-y-1.5 text-[11px] leading-5 text-paper/45">
-              <li>线的颜色 = 一条未来</li>
-              <li>节点 = 一个可以提前验证的假设</li>
-              <li>白点 = 证据；点击分支查看完整档案</li>
-            </ul>
-          </div>
+        <div className="absolute bottom-6 left-6 hidden max-w-[60%] flex-wrap gap-x-2.5 gap-y-1.5 lg:flex">
+          {branches.map((b) => (
+            <button
+              key={b.option.id}
+              onClick={() => pick(b.option.id)}
+              className={`flex items-center gap-1.5 border px-2 py-1 font-mono text-[9px] backdrop-blur transition ${
+                picked === b.option.id
+                  ? 'border-paper/40 bg-paper/10 text-paper'
+                  : 'border-paper/10 bg-stage/40 text-paper/45 hover:text-paper/80'
+              }`}
+            >
+              <span className="h-1.5 w-1.5 rounded-full" style={{ background: b.color }} />
+              {b.option.short}
+            </button>
+          ))}
+        </div>
 
-          <div className="border border-paper/10 bg-stage-2/60 p-4">
-            <div className="label-xs text-paper/35">STRUCTURAL FACT</div>
-            <p className="mt-2 text-[11px] leading-5 text-paper/45">
-              四条路都通向毕业。区别不是「哪条正确」，而是每条路要你付出的代价，以及你是否愿意先做一次便宜的实验。
-            </p>
-          </div>
-        </aside>
-      </div>
+        <div className="absolute bottom-6 left-1/2 hidden -translate-x-1/2 items-center gap-3 font-mono text-[9px] text-paper/35 lg:flex">
+          <span className="h-px w-8 bg-paper/20" />
+          {current ? `你正在看：${current.option.short}。节点是可以提前验证的假设。` : '四条未来同时存在。选一条，走进去。'}
+          <span className="h-px w-8 bg-paper/20" />
+        </div>
 
-      <div className="mt-4 flex items-center justify-between font-mono text-[9px] uppercase tracking-[0.25em] text-paper/25">
-        <span>DRAG TO ORBIT · SCROLL TO ZOOM · CLICK A BRANCH</span>
-        <span className="hidden sm:inline">未定稿 · SIMULATION ENGINE</span>
+        <div className="absolute bottom-6 right-6 hidden items-center gap-3 font-mono text-[9px] text-paper/30 lg:flex">
+          <span>拖拽旋转</span>
+          <span className="text-paper/15">/</span>
+          <span>滚轮缩放</span>
+        </div>
       </div>
     </div>
   )

@@ -21,6 +21,7 @@ const TITLES: Record<View, string> = {
   landing: '未定稿',
   intake: '排练前',
   cockpit: '决策驾驶舱',
+  space: '推演空间',
   theater: '平行剧场',
   failure: '退路分支',
   experiments: '实验场',

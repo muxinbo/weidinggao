@@ -12,6 +12,7 @@ import {
 } from 'lucide-react'
 import type { Meta } from '../types'
 import { Stamp } from './ui'
+import DeskScene from './DeskScene'
 
 export default function Landing({
   meta,
@@ -33,6 +34,10 @@ export default function Landing({
     <div className="relative overflow-hidden">
       <div className="pointer-events-none absolute inset-0 stage-light" />
       <div className="pointer-events-none absolute inset-0 grain opacity-40" />
+
+      <div className="pointer-events-none fixed inset-0 z-0 opacity-70">
+        <DeskScene />
+      </div>
 
       {/* HERO */}
       <section className="relative mx-auto grid max-w-7xl gap-14 px-5 pb-20 pt-12 sm:px-8 lg:grid-cols-[1.02fr_.98fr] lg:items-center lg:gap-10 lg:pt-20">
