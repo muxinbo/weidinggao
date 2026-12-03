@@ -199,6 +199,16 @@ flowchart TB
 | --- | --- |
 | ![cockpit](docs/screenshots/cockpit_1280.png) | ![space selected](docs/screenshots/space_selected_1440.png) |
 
+## 5.2 在线体验（评审期）
+
+- 公网地址：https://consistent-troubleshooting-syndrome-undefined.trycloudflare.com
+- 示例档案：https://consistent-troubleshooting-syndrome-undefined.trycloudflare.com/?demo=1
+- 3D 推演：进入示例档案 → 驾驶舱 → 3D 推演
+
+> 当前使用 Cloudflare 快速隧道，评审期有效；若链接失效，按 [docs/公网体验.md](docs/公网体验.md) 重启。长期稳定部署见 Dockerfile / render.yaml。
+
+---
+
 ## 6. 快速开始
 
 ### 6.1 后端
@@ -315,7 +325,7 @@ npm run build
 - [ ] 决策质量 6 维评分
 - [ ] 20 人用户测试
 - [ ] 3 分钟演示视频
-- [ ] 公网部署
+- [x] 公网部署（Cloudflare 快速隧道）
 
 ---
 
