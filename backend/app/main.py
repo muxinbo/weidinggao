@@ -81,7 +81,9 @@ def demo(reset: bool = False) -> dict:
         with get_conn() as conn:
             row = conn.execute("SELECT decision_json FROM decisions WHERE id = ?", (DEMO_ID,)).fetchone()
         if row:
-            return loads(row["decision_json"])
+            decision = loads(row["decision_json"])
+            decision["state"]["quality"] = engine.quality(decision)
+            return decision
     decision = engine.new_decision(engine.demo_profile(), decision_id=DEMO_ID)
     save_decision(decision)
     return decision
@@ -97,25 +99,31 @@ def create_decision(body: CreateDecision) -> dict:
 
 @app.get("/api/decisions/{decision_id}")
 def get_decision(decision_id: str) -> dict:
-    return load_decision(decision_id)
+    decision = load_decision(decision_id)
+    decision["state"]["quality"] = engine.quality(decision)
+    return decision
 
 
 @app.post("/api/decisions/{decision_id}/theater")
 def get_theater(decision_id: str, body: OptionRequest) -> dict:
     decision = load_decision(decision_id)
     try:
-        return engine.theater(decision, body.option_id)
+        result = engine.theater(decision, body.option_id)
     except ValueError:
         raise HTTPException(status_code=404, detail="option not found")
+    save_decision(decision)
+    return result
 
 
 @app.post("/api/decisions/{decision_id}/failure")
 def get_failure(decision_id: str, body: OptionRequest) -> dict:
     decision = load_decision(decision_id)
     try:
-        return engine.failure(decision, body.option_id)
+        result = engine.failure(decision, body.option_id)
     except ValueError:
         raise HTTPException(status_code=404, detail="option not found")
+    save_decision(decision)
+    return result
 
 
 @app.get("/api/decisions/{decision_id}/experiments")

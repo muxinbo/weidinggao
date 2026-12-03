@@ -100,6 +100,60 @@ def clarity(decision: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+QUALITY_ADVICE = {
+    "framing": "先给一个选项落笔，让判断有个锚点。",
+    "evidence": "去选项时间线里把证据读一遍，让结论有据可依。",
+    "assumptions": "挑一条最关键的假设，去实验场验证它。",
+    "experiments": "先去实验场完成一个低成本实验。",
+    "alternatives": "去平行剧场多演两条路，别只看一个选项。",
+    "failure": "去退路分支看一次失败模式，给自己留条后路。",
+}
+
+
+def quality(decision: dict[str, Any]) -> dict[str, Any]:
+    state = decision["state"]
+    scenario = decision["scenario"]
+    chosen = state.get("chosen_option")
+    explored = state.get("explored_options") or []
+    tested = sum(1 for a in state["assumptions"] if a.get("status") != "open")
+    total_a = len(state["assumptions"]) or 1
+    done = sum(1 for e in state["experiments"] if e.get("status") == "done")
+    total_e = len(state["experiments"]) or 1
+    option_count = len(scenario["options"]) or 1
+    evidence_total = len(scenario.get("evidence", [])) or 1
+
+    framing = 100 if chosen else 55
+    if chosen:
+        option = _option(decision, chosen) or {}
+        evidence_ids = {
+            eid
+            for node in option.get("timeline", [])
+            for eid in node.get("evidence", [])
+        }
+        evidence = min(100, round(len(evidence_ids) / evidence_total * 100))
+    else:
+        evidence = 40
+
+    assumptions = round(tested / total_a * 100)
+    experiments = round(done / total_e * 100)
+    alternatives = min(100, round(len(explored) / option_count * 100))
+    if chosen and len(explored) >= 2:
+        alternatives = max(alternatives, 60)
+    failure = 100 if state.get("failure_reviewed") else (50 if chosen else 30)
+
+    dims = {
+        "framing": framing,
+        "evidence": evidence,
+        "assumptions": assumptions,
+        "experiments": experiments,
+        "alternatives": alternatives,
+        "failure": failure,
+    }
+    overall = int(sum(dims.values()) / len(dims) + 0.5)
+    lowest = min(dims, key=dims.get)
+    return {**dims, "overall": overall, "advice": QUALITY_ADVICE[lowest]}
+
+
 def new_decision(profile: dict[str, Any] | None = None, decision_id: str | None = None) -> dict[str, Any]:
     profile = copy.deepcopy(profile) if profile else demo_profile()
     scenario = copy.deepcopy(SCENARIO)
@@ -119,6 +173,8 @@ def new_decision(profile: dict[str, Any] | None = None, decision_id: str | None 
                 for e in scenario["experiments"]
             ],
             "chosen_option": None,
+            "explored_options": [],
+            "failure_reviewed": False,
             "journal": [],
         },
         "created_at": now,
@@ -126,6 +182,7 @@ def new_decision(profile: dict[str, Any] | None = None, decision_id: str | None 
     }
     decision["state"]["fit_scores"] = {o["id"]: fit_score(profile, o) for o in scenario["options"]}
     decision["state"]["clarity"] = clarity(decision)
+    decision["state"]["quality"] = quality(decision)
     decision["state"]["journal"].append(
         {
             "id": "j_" + uuid.uuid4().hex[:10],
@@ -165,6 +222,9 @@ def theater(decision: dict[str, Any], option_id: str) -> dict[str, Any]:
     option = _option(decision, option_id)
     if not option:
         raise ValueError("unknown option")
+    explored = decision["state"].setdefault("explored_options", [])
+    if option_id not in explored:
+        explored.append(option_id)
     evidence = _evidence_map(decision)
     stakeholders = {s["id"]: s for s in decision["scenario"]["stakeholders"]}
     result = []
@@ -189,6 +249,7 @@ def failure(decision: dict[str, Any], option_id: str) -> dict[str, Any]:
     option = _option(decision, option_id)
     if not option:
         raise ValueError("unknown option")
+    decision["state"]["failure_reviewed"] = True
     return {
         "option": {"id": option["id"], "label": option["label"]},
         "failure_modes": copy.deepcopy(option["failure_modes"]),
@@ -265,6 +326,7 @@ def complete_experiment(
     }
     decision["state"]["journal"].append(entry)
     decision["state"]["clarity"] = clarity(decision)
+    decision["state"]["quality"] = quality(decision)
     return decision
 
 
@@ -286,6 +348,7 @@ def choose(decision: dict[str, Any], option_id: str) -> dict[str, Any]:
         }
     )
     decision["state"]["clarity"] = clarity(decision)
+    decision["state"]["quality"] = quality(decision)
     return decision
 
 

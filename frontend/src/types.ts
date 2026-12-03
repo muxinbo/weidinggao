@@ -154,6 +154,17 @@ export interface Clarity {
   total_experiments: number
 }
 
+export interface Quality {
+  framing: number
+  evidence: number
+  assumptions: number
+  experiments: number
+  alternatives: number
+  failure: number
+  overall: number
+  advice: string
+}
+
 export interface DecisionState {
   assumptions: AssumptionState[]
   experiments: ExperimentState[]
@@ -161,6 +172,7 @@ export interface DecisionState {
   journal: JournalEntry[]
   fit_scores?: Record<string, number>
   clarity?: Clarity
+  quality?: Quality
 }
 
 export interface Scenario {

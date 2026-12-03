@@ -1,8 +1,21 @@
 import { motion } from 'framer-motion'
 import { ArrowLeft, CheckCircle2, Download, FileText, FlaskConical, PenLine, TrendingDown, TrendingUp } from 'lucide-react'
-import type { Decision, JournalEntry } from '../types'
+import type { Decision, JournalEntry, Quality } from '../types'
 import { assumptionById, cn, formatDate, optionById, pct } from '../lib'
 import { ConfidenceBar, Stamp } from './ui'
+
+const QUALITY_DIMS: { key: keyof Omit<Quality, 'overall' | 'advice'>; label: string }[] = [
+  { key: 'framing', label: '问题框定' },
+  { key: 'evidence', label: '证据支撑' },
+  { key: 'assumptions', label: '假设校准' },
+  { key: 'experiments', label: '实验验证' },
+  { key: 'alternatives', label: '选项探索' },
+  { key: 'failure', label: '退路准备' },
+]
+
+function qualityTone(value: number) {
+  return value >= 70 ? 'bg-moss' : value >= 50 ? 'bg-gold' : 'bg-red'
+}
 
 export default function Journal({
   decision,
@@ -18,6 +31,7 @@ export default function Journal({
   const chosen = optionById(decision, decision.state.chosen_option)
   const done = decision.state.experiments.filter((e) => e.status === 'done').length
   const total = decision.state.experiments.length
+  const quality = decision.state.quality
 
   return (
     <div className="relative mx-auto max-w-7xl px-5 py-8 sm:px-8">
@@ -70,9 +84,63 @@ export default function Journal({
               回到驾驶舱
             </button>
           </div>
+
+          <div className="mt-6 border border-dashed border-paper/15 bg-paper/[0.02] p-5">
+            <div className="flex items-center justify-between">
+              <span className="label text-paper/40">NEXT REVISION</span>
+              <span className="font-mono text-[10px] text-paper/25">待写</span>
+            </div>
+            <p className="mt-3 font-serif text-2xl leading-snug text-paper/75">
+              下一次修订，等你带着实验结果回来。
+            </p>
+            <ul className="mt-4 space-y-1.5 text-xs leading-6 text-paper/35">
+              <li>· 完成一个最便宜的实验</li>
+              <li>· 校准一条假设的置信度</li>
+              <li>· 回到剧场，听完另一种立场</li>
+            </ul>
+          </div>
         </div>
 
         <aside className="space-y-4">
+          {quality && (
+            <div className="sheet p-4">
+              <div className="flex items-center justify-between">
+                <span className="label-xs">决策质量 · 6 维</span>
+                <Stamp tone="blue">纸面评分</Stamp>
+              </div>
+              <div className="mt-2 flex items-end gap-2">
+                <span className="font-serif text-5xl leading-none">{quality.overall}</span>
+                <span className="pb-1 font-mono text-[10px] text-ink-faint">/ 100</span>
+              </div>
+              <p className="mt-2 text-[10px] leading-relaxed text-ink-faint">
+                这不是对你人的评分，是这份稿子的证据密度。
+              </p>
+              <div className="mt-4 space-y-2.5">
+                {QUALITY_DIMS.map((d) => {
+                  const value = quality[d.key]
+                  return (
+                    <div key={d.key}>
+                      <div className="flex items-baseline justify-between">
+                        <span className="text-[11px] text-ink-soft">{d.label}</span>
+                        <span className="font-mono text-[10px] text-ink-faint">{value}</span>
+                      </div>
+                      <div className="mt-1 h-1.5 w-full bg-ink/10">
+                        <div
+                          className={cn('h-full transition-all duration-500', qualityTone(value))}
+                          style={{ width: `${value}%` }}
+                        />
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+              <p className="mt-3 border-t border-ink/15 pt-2 text-[11px] leading-relaxed text-ink-soft">
+                <span className="font-semibold text-red">建议 · </span>
+                {quality.advice}
+              </p>
+            </div>
+          )}
+
           <div className="sheet p-4">
             <div className="flex items-center justify-between">
               <span className="label-xs">当前状态</span>
