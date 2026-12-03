@@ -185,7 +185,7 @@ flowchart TB
 - 前端：React 18、Vite 5、TypeScript、TailwindCSS 3、Framer Motion、lucide-react、three / @react-three/fiber / @react-three/drei（3D 推演空间，懒加载）
 - 后端：FastAPI、Pydantic、SQLite
 - 视觉：纸面手稿 / 红笔批注 / 脚注证据 / 版本印章
-- AI：可选 GLM-4-Flash。核心判断由确定性引擎完成；`/api/assist/path` 在无 Key 时使用本地结构化模板，配置 Key 后由 GLM 起草第五条路径。演示可复现。
+- AI：GLM-4-Flash（Render 已配置；本地无 Key 时自动离线）。核心判断由确定性引擎完成；`/api/assist/path`、`/theater/ask`、`/explain` 在配置 Key 后由 glm-4-flash 生成，无 Key 时使用本地模板并明确标注降级。
 
 ### 目录
 
@@ -232,6 +232,7 @@ flowchart TB
 | CASE 003：写我自己的决策 | 自定义决策的驾驶舱 |
 | --- | --- |
 | ![custom3](docs/screenshots/custom_decision.png) | ![custom](docs/screenshots/custom_modal.png) |
+| ![theater](docs/screenshots/theater_live_ai.png) | ![ai](docs/screenshots/ai_draft.png) |
 
 ## 5.2 在线体验（Render 稳定部署）
 
@@ -287,7 +288,7 @@ npm run build
 
 | 变量 | 说明 |
 |---|---|
-| `GLM_API_KEY` | 可选；不配置则使用离线规则模式 |
+| `GLM_API_KEY` | Render 已配置；本地可选。不配置时自动使用离线模板，不假装调用模型 |
 | `GLM_MODEL` | 默认 `glm-4-flash` |
 | `DRAFT_DB` | 可选；SQLite 路径 |
 
@@ -299,7 +300,7 @@ npm run build
 |---|---|---|
 | GET | `/api/health` | 健康检查 |
 | GET | `/api/meta` | 元信息、示例 ID、LLM 状态 |
-| POST | `/api/assist/path` | 把一句模糊想法整理成第五条路径草稿（可选 GLM；无 Key 用本地模板） |
+| POST | `/api/assist/path` | 把一句模糊想法整理成第五条路径草稿（Render 用 glm-4-flash；无 Key 用本地模板） |
 | GET | `/api/demo?reset=true` | 加载/重置示例决策稿 |
 | POST | `/api/decisions` | 创建决策稿 |
 | GET | `/api/decisions/{id}` | 获取决策稿 |
