@@ -6,10 +6,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import engine
+from . import assist, engine
 from .config import LLM_ENABLED, LLM_MODEL, STATIC_DIR
 from .db import dumps, get_conn, init_db, loads
-from .models import ChooseRequest, CreateDecision, CustomOptionRequest, ExperimentComplete, OptionRequest
+from .models import ChooseRequest, CreateDecision, CustomOptionRequest, ExperimentComplete, OptionRequest, PathIdea
 
 DEMO_ID = "demo_major_transfer"
 
@@ -73,6 +73,11 @@ def meta() -> dict:
     data["demo_id"] = DEMO_ID
     data["llm_enabled"] = LLM_ENABLED
     return data
+
+
+@app.post("/api/assist/path")
+async def assist_path(req: PathIdea) -> dict:
+    return await assist.assist_path(req.idea)
 
 
 @app.get("/api/demo")

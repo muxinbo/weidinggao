@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
-import { BookOpen, FlaskConical, GitBranch, RefreshCw, ScrollText } from 'lucide-react'
+import { BookOpen, ClipboardCheck, FlaskConical, GitBranch, RefreshCw, ScrollText } from 'lucide-react'
 import { api } from './api'
 import type { CustomOptionPayload, Decision, FailureResponse, Meta, Profile, TheaterResponse } from './types'
 import { cn, downloadText } from './lib'
@@ -13,6 +13,7 @@ import Experiments from './components/Experiments'
 import Journal from './components/Journal'
 import Method from './components/Method'
 import CustomPathModal from './components/CustomPathModal'
+import JudgeBrief from './components/JudgeBrief'
 
 const DecisionSpace = lazy(() => import('./components/DecisionSpace'))
 
@@ -44,6 +45,7 @@ export default function App() {
   const [error, setError] = useState<string | null>(null)
   const [toast, setToast] = useState<string | null>(null)
   const [methodOpen, setMethodOpen] = useState(false)
+  const [judgeOpen, setJudgeOpen] = useState(false)
   const [customOpen, setCustomOpen] = useState(false)
   const [customBusy, setCustomBusy] = useState(false)
   const [customError, setCustomError] = useState<string | null>(null)
@@ -296,6 +298,14 @@ export default function App() {
           )}
 
           <div className="ml-auto flex items-center gap-2">
+            <button
+              onClick={() => setJudgeOpen(true)}
+              className="inline-flex items-center gap-1.5 border border-paper/15 px-2.5 py-1.5 text-xs text-paper/60 transition hover:border-brass/50 hover:text-paper"
+              title="评审速览：90 秒看懂产品、创新与验证路径"
+            >
+              <ClipboardCheck className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">评审速览</span>
+            </button>
             {decision ? (
               <>
                 <span className="hidden font-mono text-[10px] text-paper/40 sm:inline">{decision.version}</span>
@@ -450,6 +460,19 @@ export default function App() {
       />
 
       <Method open={methodOpen} onClose={() => setMethodOpen(false)} />
+
+      <JudgeBrief
+        open={judgeOpen}
+        onClose={() => setJudgeOpen(false)}
+        onDemo={() => {
+          setJudgeOpen(false)
+          void startDemo()
+        }}
+        onMethod={() => {
+          setJudgeOpen(false)
+          setMethodOpen(true)
+        }}
+      />
 
       {toast && (
         <motion.div

@@ -4,6 +4,7 @@ import type {
   Experiment,
   FailureResponse,
   Meta,
+  PathDraft,
   TheaterResponse,
 } from './types'
 
@@ -29,6 +30,11 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 export const api = {
   meta: () => request<Meta>('/api/meta'),
+  assistPath: (idea: string) =>
+    request<PathDraft>('/api/assist/path', {
+      method: 'POST',
+      body: JSON.stringify({ idea }),
+    }),
   demo: (reset = false) => request<Decision>(`/api/demo${reset ? '?reset=true' : ''}`),
   createDecision: (profile?: unknown) =>
     request<Decision>('/api/decisions', {

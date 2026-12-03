@@ -34,3 +34,7 @@ class CustomOptionRequest(BaseModel):
     thesis: str = Field(min_length=6, max_length=240)
     failure: str = Field(min_length=4, max_length=240)
     experiment: str = Field(min_length=4, max_length=240)
+
+
+class PathIdea(BaseModel):
+    idea: str = Field(min_length=1, max_length=200)

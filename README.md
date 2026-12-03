@@ -37,7 +37,7 @@
 
 **3D 推演空间**：驾驶舱的「3D 推演」，把四条主路和你写下的那条路放进同一个可旋转的空间——从「现在」放射出五条已写的时间线，最后一条虚线是空白 ghost path；节点是可以提前验证的假设，白点是证据；拖拽旋转、滚轮缩放，点击任一条分支，它的匹配度、论点与四年时间线会在右侧档案里展开。3D 不是装饰：它把「选择」从一张表变成一个可以走进去的结构。
 
-**第五条，由你写**：四条主路不是上限。驾驶舱底部留了一张空白档案卡——写名字、一句话、最担心的失败、两周实验，它就会作为一条「待验证」的假设进入时间线、平行剧场、退路与实验场；最多可写 2 条。模型的四条是起点，不是边界。
+**第五条，由你写 · AI 起稿**：四条主路不是上限。驾驶舱底部留了一张空白档案卡——你可以直接写，也可以先给「AI 起稿」一句模糊的念头，它会把你的原话整理成名字、一句话、最担心的失败和两周实验；你仍然可以逐字修改。写完后，它作为一条「待验证」的假设进入时间线、平行剧场、退路与实验场；最多可写 2 条。模型的四条是起点，不是边界。
 
 ### 2.2 平行剧场
 
@@ -173,7 +173,7 @@ flowchart TB
 - 前端：React 18、Vite 5、TypeScript、TailwindCSS 3、Framer Motion、lucide-react、three / @react-three/fiber / @react-three/drei（3D 推演空间，懒加载）
 - 后端：FastAPI、Pydantic、SQLite
 - 视觉：纸面手稿 / 红笔批注 / 脚注证据 / 版本印章
-- AI：可选 GLM-4-Flash（无 Key 时完全离线规则模式，演示可复现）
+- AI：可选 GLM-4-Flash。核心判断由确定性引擎完成；`/api/assist/path` 在无 Key 时使用本地结构化模板，配置 Key 后由 GLM 起草第五条路径。演示可复现。
 
 ### 目录
 
@@ -209,10 +209,15 @@ flowchart TB
 | --- | --- |
 | ![cockpit](docs/screenshots/cockpit_5_1440.png) | ![custom](docs/screenshots/custom_modal.png) |
 
+| 评审速览：90 秒看懂 | AI 起稿：一句话变成假设 |
+| --- | --- |
+| ![judge](docs/screenshots/judge_brief.png) | ![ai](docs/screenshots/ai_draft.png) |
+
 ## 5.2 在线体验（评审期）
 
 - 公网地址：https://consistent-troubleshooting-syndrome-undefined.trycloudflare.com
 - 示例档案：https://consistent-troubleshooting-syndrome-undefined.trycloudflare.com/?demo=1
+- 评审速览：右上角「评审速览」→ 90 秒看懂五个创新、技术底座与验证路径
 - 3D 推演：进入示例档案 → 驾驶舱 → 3D 推演
 - 第五条：驾驶舱底部空白档案卡「这条路由你写」→ 写进档案 → 3D 推演里出现第 6 条虚线路径
 
@@ -272,6 +277,7 @@ npm run build
 |---|---|---|
 | GET | `/api/health` | 健康检查 |
 | GET | `/api/meta` | 元信息、示例 ID、LLM 状态 |
+| POST | `/api/assist/path` | 把一句模糊想法整理成第五条路径草稿（可选 GLM；无 Key 用本地模板） |
 | GET | `/api/demo?reset=true` | 加载/重置示例决策稿 |
 | POST | `/api/decisions` | 创建决策稿 |
 | GET | `/api/decisions/{id}` | 获取决策稿 |
@@ -280,6 +286,7 @@ npm run build
 | GET | `/api/decisions/{id}/experiments?option_id=` | 获取实验 |
 | POST | `/api/decisions/{id}/experiments/{exp_id}` | 完成实验，更新假设与版本 |
 | POST | `/api/decisions/{id}/choose` | 落笔选择 |
+| POST | `/api/decisions/{id}/custom` | 写入第 5/6 条自定义路径 |
 | GET | `/api/decisions/{id}/export` | 导出 Markdown 决策稿 |
 
 ---

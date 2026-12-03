@@ -202,6 +202,11 @@ export type CustomOptionPayload = {
   experiment: string
 }
 
+export type PathDraft = CustomOptionPayload & {
+  source: 'glm' | 'offline'
+  note: string
+}
+
 export interface Decision {
   id: string
   version: string

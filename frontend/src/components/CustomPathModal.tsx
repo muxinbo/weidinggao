@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { ArrowRight, PenLine, X } from 'lucide-react'
+import { ArrowRight, PenLine, Sparkles, X } from 'lucide-react'
+import { api } from '../api'
 import { InkRule, Stamp } from './ui'
 import type { CustomOptionPayload } from '../types'
 
@@ -21,13 +22,41 @@ const EMPTY: CustomOptionPayload = {
 
 export default function CustomPathModal({ open, onClose, onSubmit, busy, error, nextIndex }: Props) {
   const [form, setForm] = useState<CustomOptionPayload>(EMPTY)
+  const [idea, setIdea] = useState('')
+  const [draftBusy, setDraftBusy] = useState(false)
+  const [draftNote, setDraftNote] = useState('')
+  const [draftError, setDraftError] = useState<string | null>(null)
 
   useEffect(() => {
-    if (open) setForm(EMPTY)
+    if (open) {
+      setForm(EMPTY)
+      setIdea('')
+      setDraftNote('')
+      setDraftError(null)
+    }
   }, [open])
 
   const set = (key: keyof CustomOptionPayload, value: string) =>
     setForm((prev) => ({ ...prev, [key]: value }))
+
+  const draft = async () => {
+    setDraftBusy(true)
+    setDraftError(null)
+    try {
+      const result = await api.assistPath(idea.trim() || form.label.trim() || '先工作一年，再决定')
+      setForm({
+        label: result.label,
+        thesis: result.thesis,
+        failure: result.failure,
+        experiment: result.experiment,
+      })
+      setDraftNote(result.note)
+    } catch (e) {
+      setDraftError(e instanceof Error ? e.message : '起草失败')
+    } finally {
+      setDraftBusy(false)
+    }
+  }
 
   const ready =
     form.label.trim().length >= 2 &&
@@ -82,6 +111,32 @@ export default function CustomPathModal({ open, onClose, onSubmit, busy, error, 
             <p className="mt-3 max-w-lg text-[12.5px] leading-6 text-ink/55">
               它会以一条假设进入推演：有证据位置、有失败条件、有一个两周实验。不是承诺，是待验证的一页。
             </p>
+            <div className="mt-4 border border-ink/15 bg-paper-2/35 p-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <Sparkles className="h-4 w-4 text-red" />
+                <span className="label-xs text-ink/55">AI 起稿</span>
+                <span className="text-[10px] text-ink/40">一句话，先整理成一条可编辑的假设</span>
+              </div>
+              <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+                <input
+                  value={idea}
+                  onChange={(event) => setIdea(event.target.value)}
+                  maxLength={200}
+                  placeholder="例：先工作一年，再决定要不要考研"
+                  className="min-w-0 flex-1 border-b border-ink/20 bg-transparent py-2 text-[12.5px] text-ink outline-none transition placeholder:text-ink/25 focus:border-red/60"
+                />
+                <button
+                  type="button"
+                  onClick={draft}
+                  disabled={draftBusy}
+                  className="btn-ink w-full shrink-0 justify-center whitespace-nowrap px-5 py-2.5 text-xs disabled:opacity-50 sm:w-auto"
+                >
+                  {draftBusy ? '起草中…' : '起稿'}
+                </button>
+              </div>
+              {draftNote && <p className="mt-2 text-[10px] leading-5 text-ink/45">{draftNote}</p>}
+              {draftError && <p className="mt-2 text-[10px] text-red">{draftError}</p>}
+            </div>
           </div>
           <button
             type="button"
@@ -188,7 +243,7 @@ export default function CustomPathModal({ open, onClose, onSubmit, busy, error, 
 
         <div className="mt-4 flex items-center gap-2 font-mono text-[9px] uppercase tracking-[0.2em] text-ink/30">
           <PenLine className="h-3 w-3" />
-          DRAFT 005 · YOUR OWN PATH
+          DRAFT {String(nextIndex ?? 5).padStart(3, '0')} · YOUR OWN PATH
         </div>
       </form>
     </div>
