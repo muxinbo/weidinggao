@@ -120,11 +120,11 @@ export default function App() {
     }
   }
 
-  const createDecision = async (profile: Profile) => {
+  const createDecision = async (profile: Profile, scenarioId?: string) => {
     setBusy(true)
     setError(null)
     try {
-      const d = await api.createDecision(profile)
+      const d = await api.createDecision(profile, scenarioId)
       setDecision(d)
       setSelected(d.scenario.options[0].id)
       setView('cockpit')

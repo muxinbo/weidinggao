@@ -217,6 +217,16 @@ export interface Decision {
   updated_at: string
 }
 
+export interface ScenarioBrief {
+  id: string
+  title: string
+  subtitle: string
+  persona: Profile
+  option_count: number
+  evidence_count: number
+  experiment_count: number
+}
+
 export interface Meta {
   scenario_id: string
   title: string
@@ -226,6 +236,7 @@ export interface Meta {
   reversibility: string
   reversibility_label: string
   persona: Profile
+  scenarios?: ScenarioBrief[]
   options: { id: string; label: string; short: string; tagline: string; color: string }[]
   assumption_count: number
   evidence_count: number

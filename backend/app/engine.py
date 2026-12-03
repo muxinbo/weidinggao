@@ -7,21 +7,42 @@ from typing import Any
 
 from .config import DATA_DIR
 
-SCENARIO_PATH = DATA_DIR / "scenario_major_transfer.json"
+SCENARIO_FILES = {
+    "major_transfer": DATA_DIR / "scenario_major_transfer.json",
+    "postgrad_job": DATA_DIR / "scenario_postgrad_job.json",
+}
+DEFAULT_SCENARIO_ID = "major_transfer"
 
 
 def now_iso() -> str:
     return datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds")
 
 
-def load_scenario() -> dict[str, Any]:
-    with open(SCENARIO_PATH, "r", encoding="utf-8") as f:
+def load_scenario(path: Path) -> dict[str, Any]:
+    with open(path, "r", encoding="utf-8") as f:
         return json.load(f)
 
 
-SCENARIO = load_scenario()
+SCENARIOS = {key: load_scenario(path) for key, path in SCENARIO_FILES.items() if path.exists()}
+SCENARIO = SCENARIOS[DEFAULT_SCENARIO_ID]
 
 DEFAULT_VALUES = {v["key"]: float(v["weight"]) for v in SCENARIO["values"]}
+
+
+def get_scenario(scenario_id: str | None = None) -> dict[str, Any]:
+    return SCENARIOS.get(scenario_id or DEFAULT_SCENARIO_ID, SCENARIO)
+
+
+def _scenario_brief(scenario: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "id": scenario["id"],
+        "title": scenario["title"],
+        "subtitle": scenario["subtitle"],
+        "persona": scenario["persona"],
+        "option_count": len(scenario["options"]),
+        "evidence_count": len(scenario["evidence"]),
+        "experiment_count": len(scenario["experiments"]),
+    }
 
 
 def catalog() -> dict[str, Any]:
@@ -34,6 +55,7 @@ def catalog() -> dict[str, Any]:
         "reversibility": SCENARIO["reversibility"],
         "reversibility_label": SCENARIO["reversibility_label"],
         "persona": SCENARIO["persona"],
+        "scenarios": [_scenario_brief(s) for s in SCENARIOS.values()],
         "options": [
             {
                 "id": o["id"],
@@ -154,13 +176,18 @@ def quality(decision: dict[str, Any]) -> dict[str, Any]:
     return {**dims, "overall": overall, "advice": QUALITY_ADVICE[lowest]}
 
 
-def new_decision(profile: dict[str, Any] | None = None, decision_id: str | None = None) -> dict[str, Any]:
+def new_decision(
+    profile: dict[str, Any] | None = None,
+    decision_id: str | None = None,
+    scenario_id: str | None = None,
+) -> dict[str, Any]:
     profile = copy.deepcopy(profile) if profile else demo_profile()
-    scenario = copy.deepcopy(SCENARIO)
+    scenario = copy.deepcopy(get_scenario(scenario_id))
     now = now_iso()
     decision = {
         "id": decision_id or ("dec_" + uuid.uuid4().hex[:12]),
         "version": "v0.1",
+        "scenario_id": scenario["id"],
         "profile": profile,
         "scenario": scenario,
         "state": {
@@ -188,7 +215,7 @@ def new_decision(profile: dict[str, Any] | None = None, decision_id: str | None 
             "id": "j_" + uuid.uuid4().hex[:10],
             "kind": "created",
             "title": "决策稿 v0.1 建立",
-            "body": "你把「要不要从材料转到计算机」放上了桌面。现在，先看清假设，再决定下一步。",
+            "body": f"你把「{scenario['title']}」放上了桌面。现在，先看清假设，再决定下一步。",
             "payload": {},
             "created_at": now,
         }

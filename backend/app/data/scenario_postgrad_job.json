@@ -1,0 +1,953 @@
+{
+  "id": "postgrad_job",
+  "title": "要不要先考研，还是直接就业？",
+  "subtitle": "一个大三学生的现实分岔",
+  "deadline": "2027-10-15",
+  "deadline_label": "考研报名 / 秋招启动",
+  "reversibility": "medium",
+  "reversibility_label": "中等可逆：考研失利可春招，工作后也能在职读研，但每条路都有时间成本",
+  "opening": "大三的秋天，宿舍里三个人在讨论未来：一个在背数学一，一个在改简历，一个说“先工作两年再看看”。你打开招聘软件，又关掉；打开考研经验帖，又关掉。你知道，这次不能再只靠想象。",
+  "persona": {
+    "name": "陈望",
+    "school": "某 211 高校",
+    "major": "材料科学与工程",
+    "year": "大三",
+    "gpa": "3.5 / 4.0（专业前 25%）",
+    "city": "制造业与互联网并存的新一线城市",
+    "summary": "成绩中等偏上，做过课程数据分析和一次金工实习；对科研不算热爱，也不排斥；家庭希望稳定，自己既想要收入，又担心本科天花板。"
+  },
+  "values": [
+    {
+      "key": "interest",
+      "label": "兴趣",
+      "weight": 0.8
+    },
+    {
+      "key": "stability",
+      "label": "稳定",
+      "weight": 0.7
+    },
+    {
+      "key": "income",
+      "label": "收入",
+      "weight": 0.7
+    },
+    {
+      "key": "freedom",
+      "label": "自由度",
+      "weight": 0.6
+    },
+    {
+      "key": "impact",
+      "label": "影响力",
+      "weight": 0.5
+    }
+  ],
+  "constraints": [
+    {
+      "key": "gpa",
+      "label": "GPA",
+      "value": "3.5 / 4.0，保研边缘"
+    },
+    {
+      "key": "family",
+      "label": "家庭",
+      "value": "经济中等，希望稳定"
+    },
+    {
+      "key": "math",
+      "label": "数学",
+      "value": "高数/线代中等，需补"
+    },
+    {
+      "key": "city",
+      "label": "城市",
+      "value": "制造业与互联网都有"
+    },
+    {
+      "key": "time",
+      "label": "准备时间",
+      "value": "距离考研约 12 个月"
+    }
+  ],
+  "dimensions": [
+    {
+      "key": "gpa_risk",
+      "label": "学业风险",
+      "inverse": true
+    },
+    {
+      "key": "skill_gain",
+      "label": "技能增益",
+      "inverse": false
+    },
+    {
+      "key": "money_cost",
+      "label": "经济成本",
+      "inverse": true
+    },
+    {
+      "key": "stress",
+      "label": "心理压力",
+      "inverse": true
+    },
+    {
+      "key": "option_value",
+      "label": "选择权",
+      "inverse": false
+    }
+  ],
+  "options": [
+    {
+      "id": "postgrad_materials",
+      "label": "先考研，材料/新能源方向",
+      "short": "考研 · 材料",
+      "tagline": "用三年换一个研发门槛，但要先确认你真的愿意做研究。",
+      "thesis": "材料本科直接做研发的机会少，读研是进入研究所、新能源/半导体材料研发的常见门槛。你的数理基础不错，如果能在课题组里坚持，读研能显著提高岗位上限。但读研不是避风港，方向与导师同样重要。",
+      "color": "#2E5A7A",
+      "timeline": [
+        {
+          "period": "大三上",
+          "title": "锁定方向，查报录比",
+          "detail": "列出 10 个目标院校/方向，查近三年报录比、复试线和专业课；同时保持 GPA，准备数学一。",
+          "risk": "只看学校名气，忽略方向与导师。",
+          "evidence": [
+            "ev2_grad_ratio",
+            "ev2_grad_line"
+          ]
+        },
+        {
+          "period": "大三下",
+          "title": "进组/夏令营，确认科研体感",
+          "detail": "进课题组做 2 周助理，申请 2 个夏令营；记录每天的真实感受，而不是只看结果。",
+          "risk": "夏令营门槛高，进组可能只是打杂。",
+          "evidence": [
+            "ev2_grad_push",
+            "ev2_materials_rd"
+          ]
+        },
+        {
+          "period": "大四上",
+          "title": "报名与初试",
+          "detail": "完成报名，按数学一/英语/政治/专业课四科推进；每两周做一次全真模拟。",
+          "risk": "单科不过线，或复习节奏前松后紧。",
+          "evidence": [
+            "ev2_grad_line",
+            "ev2_mental"
+          ]
+        },
+        {
+          "period": "大四下",
+          "title": "复试/调剂，同时准备春招退路",
+          "detail": "准备复试与调剂；同步投材料/制造岗位，避免把所有希望押在一条线上。",
+          "risk": "复试被刷后时间紧张，春招岗位减少。",
+          "evidence": [
+            "ev2_grad_ratio",
+            "ev2_materials_jd"
+          ]
+        }
+      ],
+      "costs": {
+        "gpa_risk": 0.35,
+        "skill_gain": 0.6,
+        "money_cost": 0.55,
+        "stress": 0.75,
+        "option_value": 0.55
+      },
+      "gains": [
+        "研发岗学历门槛更高，读研后岗位选择更多",
+        "新能源/半导体材料方向仍有增长",
+        "三年缓冲期，可以继续探索方向"
+      ],
+      "tradeoffs": [
+        "时间成本高，三年后才进入职场",
+        "导师与方向的不确定性",
+        "考研本身有失利风险"
+      ],
+      "failure_modes": [
+        {
+          "trigger": "初试失利",
+          "fallback": "春招材料/制造岗位，或二战；先实习 3 个月确认工业界是否适合。",
+          "note": "一次考试不定义你，它只提供一条信息。"
+        },
+        {
+          "trigger": "读研后发现不喜欢科研",
+          "fallback": "转向工艺/质量/产品/技术支持，或用计算材料/数据方向做交叉。",
+          "note": "沉没成本不是继续的理由。"
+        }
+      ],
+      "experiment_ids": [
+        "exp2_grad_info",
+        "exp2_read_paper",
+        "exp2_interview_grad"
+      ],
+      "stakeholder_ids": [
+        "advisor2",
+        "parent2",
+        "future_self2",
+        "recruiter_materials2"
+      ],
+      "value_fit": {
+        "interest": 0.8,
+        "stability": 0.8,
+        "income": 0.55,
+        "freedom": 0.4,
+        "impact": 0.65
+      }
+    },
+    {
+      "id": "job_materials",
+      "label": "直接就业，材料/制造/供应链",
+      "short": "就业 · 材料",
+      "tagline": "先进入真实产业，用岗位反馈判断要不要读研。",
+      "thesis": "材料本科就业多去制造、工艺、质量、供应链；起点不如研发高，但能更早积累现场经验。如果你更想尽快独立、对科研没有持续兴趣，先就业是合理选择；但要把“继续学习”写进计划，否则两年后可能被岗位锁死。",
+      "color": "#C7462D",
+      "timeline": [
+        {
+          "period": "大三上",
+          "title": "补岗位技能，做一份能投的简历",
+          "detail": "拆 20 个目标岗位 JD，补 Excel/SQL/质量工具/英语；把课程项目写成结果导向的简历。",
+          "risk": "只会考试，没有可展示的岗位技能。",
+          "evidence": [
+            "ev2_materials_jd"
+          ]
+        },
+        {
+          "period": "大三下",
+          "title": "投暑期实习，拿真实反馈",
+          "detail": "投 10 家制造/材料企业，争取一段 2 个月实习；记录你喜不喜欢现场工作。",
+          "risk": "实习岗位少，可能只能做打杂。",
+          "evidence": [
+            "ev2_intern_return",
+            "ev2_materials_jd"
+          ]
+        },
+        {
+          "period": "大四上",
+          "title": "秋招：主投 + 保底",
+          "detail": "主投工艺/质量/供应链，保底投中小厂；准备 3 个岗位故事和一次模拟面试。",
+          "risk": "秋招节奏快，容易海投失焦。",
+          "evidence": [
+            "ev2_materials_jd",
+            "ev2_materials_promo"
+          ]
+        },
+        {
+          "period": "大四下",
+          "title": "入职，同时保留读研选项",
+          "detail": "入职后每季度复盘；如果岗位天花板明显，准备在职/全日制读研。",
+          "risk": "工作惯性会让你一直“再等等”。",
+          "evidence": [
+            "ev2_work_grad",
+            "ev2_materials_promo"
+          ]
+        }
+      ],
+      "costs": {
+        "gpa_risk": 0.25,
+        "skill_gain": 0.55,
+        "money_cost": 0.2,
+        "stress": 0.5,
+        "option_value": 0.45
+      },
+      "gains": [
+        "更早独立，有现金流",
+        "现场经验与工程能力",
+        "可以边工作边确认是否读研"
+      ],
+      "tradeoffs": [
+        "研发岗门槛较高，本科起点偏低",
+        "晋升可能受学历限制",
+        "岗位可能把人锁在单一技能"
+      ],
+      "failure_modes": [
+        {
+          "trigger": "岗位不喜欢",
+          "fallback": "转岗质量/供应链/技术支持，或准备在职读研；用 3 个月验证新方向。",
+          "note": "第一份工作不是终身合同。"
+        },
+        {
+          "trigger": "秋招不理想",
+          "fallback": "春招、中小厂、制造业管培；先积累可迁移技能。",
+          "note": "先上车，再换座位。"
+        }
+      ],
+      "experiment_ids": [
+        "exp2_jd",
+        "exp2_intern",
+        "exp2_interview_hr"
+      ],
+      "stakeholder_ids": [
+        "recruiter_materials2",
+        "parent2",
+        "future_self2",
+        "advisor2"
+      ],
+      "value_fit": {
+        "interest": 0.45,
+        "stability": 0.7,
+        "income": 0.6,
+        "freedom": 0.55,
+        "impact": 0.45
+      }
+    },
+    {
+      "id": "cross_cs",
+      "label": "跨考计算机/数据方向",
+      "short": "跨考 CS",
+      "tagline": "用一年补齐数学与专业课，换一条上限更高但更卷的赛道。",
+      "thesis": "如果你对数据/编程有持续兴趣，跨考是一条可行但高风险的路径：数学、专业课、项目要在一年内同时补齐。关键不是“计算机热”，而是你能否用项目证明自己。",
+      "color": "#6B7A5A",
+      "timeline": [
+        {
+          "period": "大三上",
+          "title": "补数学与编程基础",
+          "detail": "确认目标院校考试科目；补高数/线代/概率；完成 50 道编程题和一个小工具。",
+          "risk": "数学基础薄弱，容易中途放弃。",
+          "evidence": [
+            "ev2_cs_subjects",
+            "ev2_cs_jobs"
+          ]
+        },
+        {
+          "period": "大三下",
+          "title": "项目 + 实习，形成作品集",
+          "detail": "做一个完整的数据/后端项目；投日常实习；把项目写成可讲清的故事。",
+          "risk": "项目停留在教程级，无法证明能力。",
+          "evidence": [
+            "ev2_cs_jobs",
+            "ev2_ai_impact"
+          ]
+        },
+        {
+          "period": "大四上",
+          "title": "报名与初试",
+          "detail": "按目标院校专业课复习；每两周全真模拟；同时保留材料/制造岗位作为退路。",
+          "risk": "跨考信息差大，专业课可能压分。",
+          "evidence": [
+            "ev2_cs_subjects",
+            "ev2_mental"
+          ]
+        },
+        {
+          "period": "大四下",
+          "title": "复试/春招/退路",
+          "detail": "准备复试项目讲解；如果没有上线，春招投数据/技术支持/材料岗位，或二战。",
+          "risk": "跨考失败后身份焦虑，容易乱投。",
+          "evidence": [
+            "ev2_cs_jobs",
+            "ev2_work_grad"
+          ]
+        }
+      ],
+      "costs": {
+        "gpa_risk": 0.55,
+        "skill_gain": 0.9,
+        "money_cost": 0.5,
+        "stress": 0.9,
+        "option_value": 0.7
+      },
+      "gains": [
+        "岗位上限更高，选择更多",
+        "技能可迁移，能做产品/数据/后端",
+        "项目与实习形成作品集"
+      ],
+      "tradeoffs": [
+        "一年内补数学+专业课，压力极大",
+        "跨考竞争激烈，信息差明显",
+        "失败后需要快速切换退路"
+      ],
+      "failure_modes": [
+        {
+          "trigger": "初试未过线",
+          "fallback": "春招数据/技术支持/材料岗位；或二战，但先做 2 周项目确认兴趣。",
+          "note": "跨考失败不等于能力否定。"
+        },
+        {
+          "trigger": "项目做不出来",
+          "fallback": "缩小范围，做一个能交付的小工具；用文档和测试证明工程能力。",
+          "note": "完成比宏大更重要。"
+        },
+        {
+          "trigger": "复试被刷",
+          "fallback": "调剂、春招、或先工作再读；把项目复盘成作品。",
+          "note": "路径可以绕，不必直线。"
+        }
+      ],
+      "experiment_ids": [
+        "exp2_ds",
+        "exp2_project",
+        "exp2_interview_cs"
+      ],
+      "stakeholder_ids": [
+        "recruiter_cs2",
+        "advisor2",
+        "parent2",
+        "future_self2"
+      ],
+      "value_fit": {
+        "interest": 0.9,
+        "stability": 0.3,
+        "income": 0.8,
+        "freedom": 0.7,
+        "impact": 0.65
+      }
+    },
+    {
+      "id": "work_then_grad",
+      "label": "先工作两年，再读研",
+      "short": "工作后再读",
+      "tagline": "用两年真实岗位确认方向，再决定是否回到学校。",
+      "thesis": "如果你还没想清楚是否读研，先工作两年可以拿到真实反馈和现金流；但“以后再读”需要具体计划，否则会被工作惯性拖住。它适合目标明确、能持续学习的人。",
+      "color": "#8A6A4A",
+      "timeline": [
+        {
+          "period": "大三上",
+          "title": "找实习，明确岗位方向",
+          "detail": "投 10 家制造/材料企业，争取暑期实习；记录你更喜欢现场、研发还是供应链。",
+          "risk": "实习机会少，方向不确定。",
+          "evidence": [
+            "ev2_materials_jd",
+            "ev2_intern_return"
+          ]
+        },
+        {
+          "period": "大三下",
+          "title": "拿 return offer，算清两年计划",
+          "detail": "争取实习转正；同时列出两年后读研的申请条件、费用与时间表。",
+          "risk": "工作后容易把读研无限期推迟。",
+          "evidence": [
+            "ev2_intern_return",
+            "ev2_materials_promo"
+          ]
+        },
+        {
+          "period": "大四",
+          "title": "入职，保持学习节奏",
+          "detail": "入职后每季度复盘；保持英语/数学/专业课，至少完成一次在职申请模拟。",
+          "risk": "工作消耗大，学习计划容易中断。",
+          "evidence": [
+            "ev2_work_grad",
+            "ev2_grad_line"
+          ]
+        },
+        {
+          "period": "工作 2 年后",
+          "title": "申请/读研，或确认不读",
+          "detail": "根据岗位反馈决定是否申请；如果不读，制定岗位深耕/转管理计划。",
+          "risk": "年龄、经济与家庭压力上升。",
+          "evidence": [
+            "ev2_work_grad",
+            "ev2_grad_ratio"
+          ]
+        }
+      ],
+      "costs": {
+        "gpa_risk": 0.3,
+        "skill_gain": 0.65,
+        "money_cost": 0.35,
+        "stress": 0.55,
+        "option_value": 0.6
+      },
+      "gains": [
+        "先拿到现金流与真实岗位反馈",
+        "读研目标更明确，不容易盲从",
+        "工作经验可反哺研究生方向"
+      ],
+      "tradeoffs": [
+        "两年后重新进入学习状态更难",
+        "年龄/经济/家庭压力增加",
+        "“以后再读”可能变成不读"
+      ],
+      "failure_modes": [
+        {
+          "trigger": "工作后不想读研",
+          "fallback": "把岗位深耕/转管理/在职学习作为替代路径，重新评估目标。",
+          "note": "不读研不是失败，是信息更新后的选择。"
+        },
+        {
+          "trigger": "申请失败",
+          "fallback": "继续工作，积累项目与推荐信；或读在职/非全日制。",
+          "note": "路径可以分阶段完成。"
+        }
+      ],
+      "experiment_ids": [
+        "exp2_job_shadow",
+        "exp2_budget",
+        "exp2_offer"
+      ],
+      "stakeholder_ids": [
+        "recruiter_materials2",
+        "advisor2",
+        "parent2",
+        "future_self2"
+      ],
+      "value_fit": {
+        "interest": 0.55,
+        "stability": 0.65,
+        "income": 0.7,
+        "freedom": 0.6,
+        "impact": 0.5
+      }
+    }
+  ],
+  "assumptions": [
+    {
+      "id": "asm2_grad_roi",
+      "text": "读研三年带来的岗位与薪资提升，明显高于直接工作三年。",
+      "confidence": 0.6,
+      "falsifier": "目标行业研究生与本科生起薪差距小于 15%，或岗位更看重经验而非学历。",
+      "category": "市场"
+    },
+    {
+      "id": "asm2_job_ceiling",
+      "text": "材料本科岗位的天花板主要来自学历，而不是个人能力。",
+      "confidence": 0.55,
+      "falsifier": "本科同事在 5 年内进入研发/管理，且薪资接近硕士。",
+      "category": "职业"
+    },
+    {
+      "id": "asm2_cross_feasible",
+      "text": "你能在大四前补齐数学与计算机专业课。",
+      "confidence": 0.45,
+      "falsifier": "数学一模拟低于 90 分，或两门专业课都未入门。",
+      "category": "能力"
+    },
+    {
+      "id": "asm2_family",
+      "text": "家庭能支持你考研、跨考或工作后再读的选择。",
+      "confidence": 0.6,
+      "falsifier": "家庭要求你尽快工作，且不愿承担备考成本。",
+      "category": "家庭"
+    },
+    {
+      "id": "asm2_interest",
+      "text": "你对科研、工程或数据的兴趣足以支撑三年。",
+      "confidence": 0.5,
+      "falsifier": "进组或实习 2 周后，你每天都不想开始。",
+      "category": "自我"
+    },
+    {
+      "id": "asm2_market",
+      "text": "到 2029 年，目标行业仍有稳定的岗位需求。",
+      "confidence": 0.55,
+      "falsifier": "目标行业连续两年缩招，或 AI 明显替代初级岗位。",
+      "category": "市场"
+    }
+  ],
+  "evidence": [
+    {
+      "id": "ev2_grad_ratio",
+      "claim": "热门材料/新能源方向的报录比通常高于 5:1，部分院校超过 10:1。",
+      "source": "多校研究生院招生统计（示例汇总）",
+      "date": "2026-09",
+      "confidence": 0.7,
+      "scope": "材料/新能源方向，需以目标院校为准",
+      "kind": "policy"
+    },
+    {
+      "id": "ev2_grad_line",
+      "claim": "材料类学硕/专硕国家线与院线差异大，单科不过线是常见失利原因。",
+      "source": "研招网与院校复试细则（示例汇总）",
+      "date": "2026-09",
+      "confidence": 0.75,
+      "scope": "国内材料类考研",
+      "kind": "policy"
+    },
+    {
+      "id": "ev2_grad_push",
+      "claim": "推免比例上升，统考名额在部分院校收紧。",
+      "source": "高校推免公示与招生简章（示例）",
+      "date": "2026-09",
+      "confidence": 0.65,
+      "scope": "研究型高校，需以当年简章为准",
+      "kind": "policy"
+    },
+    {
+      "id": "ev2_materials_rd",
+      "claim": "材料研发岗多要求硕士起步，本科更多进入工艺/质量/供应链。",
+      "source": "材料/制造企业招聘 JD 汇总（示例）",
+      "date": "2026-09",
+      "confidence": 0.75,
+      "scope": "制造业/材料行业",
+      "kind": "market"
+    },
+    {
+      "id": "ev2_materials_jd",
+      "claim": "材料本科岗位常见技能要求：工艺参数、质量工具、Excel/SQL、英语与现场沟通。",
+      "source": "公开招聘平台 JD 词频（示例）",
+      "date": "2026-09",
+      "confidence": 0.7,
+      "scope": "制造/材料/供应链岗位",
+      "kind": "market"
+    },
+    {
+      "id": "ev2_materials_promo",
+      "claim": "制造业晋升到研发/管理岗，学历与项目经验都会影响速度。",
+      "source": "制造业员工访谈（示例）",
+      "date": "2026-08",
+      "confidence": 0.55,
+      "scope": "小样本，不代表全部企业",
+      "kind": "case"
+    },
+    {
+      "id": "ev2_cs_subjects",
+      "claim": "计算机跨考通常考数学一/二、英语、政治与 408 或自命题专业课。",
+      "source": "多校计算机考研科目（示例汇总）",
+      "date": "2026-09",
+      "confidence": 0.8,
+      "scope": "国内计算机类考研",
+      "kind": "course"
+    },
+    {
+      "id": "ev2_cs_jobs",
+      "claim": "计算机初级岗位竞争加剧，项目、实习与工程能力权重上升。",
+      "source": "公开招聘平台年度报告（示例）",
+      "date": "2026-09",
+      "confidence": 0.6,
+      "scope": "一线/新一线互联网与软件行业",
+      "kind": "market"
+    },
+    {
+      "id": "ev2_ai_impact",
+      "claim": "AI 工具提高初级编码效率，企业更看重系统设计、调试与业务理解。",
+      "source": "行业技术趋势报告（示例）",
+      "date": "2026-08",
+      "confidence": 0.5,
+      "scope": "软件/互联网行业",
+      "kind": "market"
+    },
+    {
+      "id": "ev2_intern_return",
+      "claim": "暑期实习转正是制造业与互联网常见的招聘路径，但转正率因企业而异。",
+      "source": "校招实习报告（示例）",
+      "date": "2026-07",
+      "confidence": 0.6,
+      "scope": "制造/互联网校招",
+      "kind": "case"
+    },
+    {
+      "id": "ev2_work_grad",
+      "claim": "工作后再读研的比例不高，常见阻碍是时间、经济与学习状态。",
+      "source": "在职研究生与校友访谈（示例）",
+      "date": "2026-06",
+      "confidence": 0.55,
+      "scope": "小样本，需结合个人情况",
+      "kind": "case"
+    },
+    {
+      "id": "ev2_mental",
+      "claim": "考研/秋招/跨考多线并行会显著增加压力，需要支持系统与检查点。",
+      "source": "高校心理咨询中心年度报告（示例）",
+      "date": "2026-06",
+      "confidence": 0.6,
+      "scope": "大学生群体",
+      "kind": "case"
+    }
+  ],
+  "stakeholders": [
+    {
+      "id": "advisor2",
+      "role": "导师",
+      "name": "材料学院 周老师",
+      "emoji": "🧪",
+      "color": "#2E5A7A",
+      "stance": "读研不是避风港，先看你愿不愿意坐三年冷板凳。",
+      "statements": [
+        {
+          "text": "材料研发岗多数要硕士起步，但读研的方向比学校名气更重要。",
+          "claim": "材料研发的学历门槛",
+          "evidence": [
+            "ev2_materials_rd"
+          ],
+          "confidence": 0.75,
+          "label": "有证据",
+          "simulated": true
+        },
+        {
+          "text": "如果你只是为了逃避就业而读研，三年后会更迷茫。",
+          "claim": "读研动机与结果",
+          "evidence": [
+            "ev2_grad_ratio"
+          ],
+          "confidence": 0.6,
+          "label": "经验判断",
+          "simulated": true
+        }
+      ]
+    },
+    {
+      "id": "recruiter_materials2",
+      "role": "制造企业 HR",
+      "name": "某制造企业 校招负责人",
+      "emoji": "🏭",
+      "color": "#C7462D",
+      "stance": "本科能进来，但想进研发，迟早要补学历或项目。",
+      "statements": [
+        {
+          "text": "我们招材料本科主要做工艺、质量、供应链；研发岗基本要硕士。",
+          "claim": "本科岗位分布",
+          "evidence": [
+            "ev2_materials_jd"
+          ],
+          "confidence": 0.8,
+          "label": "有证据",
+          "simulated": true
+        },
+        {
+          "text": "工作 3-5 年后，学历对晋升的影响会变明显。",
+          "claim": "晋升与学历",
+          "evidence": [
+            "ev2_materials_promo"
+          ],
+          "confidence": 0.6,
+          "label": "经验判断",
+          "simulated": true
+        }
+      ]
+    },
+    {
+      "id": "recruiter_cs2",
+      "role": "互联网招聘官",
+      "name": "某互联网公司 技术招聘",
+      "emoji": "💻",
+      "color": "#6B7A5A",
+      "stance": "跨考不是问题，问题是你能不能拿出项目证据。",
+      "statements": [
+        {
+          "text": "我们看项目、实习和基础，不看出身；但初级岗位竞争确实更激烈。",
+          "claim": "跨考与就业",
+          "evidence": [
+            "ev2_cs_jobs"
+          ],
+          "confidence": 0.65,
+          "label": "有证据",
+          "simulated": true
+        },
+        {
+          "text": "AI 工具让“会写代码”贬值，系统设计和调试能力更值钱。",
+          "claim": "AI 对初级岗位的影响",
+          "evidence": [
+            "ev2_ai_impact"
+          ],
+          "confidence": 0.55,
+          "label": "趋势判断",
+          "simulated": true
+        }
+      ]
+    },
+    {
+      "id": "parent2",
+      "role": "父亲",
+      "name": "陈望的父亲",
+      "emoji": "👨",
+      "color": "#B08D57",
+      "stance": "我希望你稳定，但不想你以后后悔。",
+      "statements": [
+        {
+          "text": "家里可以支持你一年备考，但二战就要再商量。",
+          "claim": "家庭支持边界",
+          "evidence": [
+            "ev2_mental"
+          ],
+          "confidence": 0.5,
+          "label": "立场，不是数据",
+          "simulated": true
+        },
+        {
+          "text": "如果工作后还能读，我不反对；但怕你工作几年就不想读了。",
+          "claim": "工作后再读的风险",
+          "evidence": [
+            "ev2_work_grad"
+          ],
+          "confidence": 0.45,
+          "label": "担忧，不是结论",
+          "simulated": true
+        }
+      ]
+    },
+    {
+      "id": "future_self2",
+      "role": "三年后的你",
+      "name": "2029 年的陈望",
+      "emoji": "🕰️",
+      "color": "#171310",
+      "stance": "无论选哪条，别把选择当成终点。",
+      "statements": [
+        {
+          "text": "如果你读了研，希望你不是因为害怕就业，而是因为真的想做这个方向。",
+          "claim": "读研的动机",
+          "evidence": [
+            "ev2_materials_rd"
+          ],
+          "confidence": 0.5,
+          "label": "模拟视角",
+          "simulated": true
+        },
+        {
+          "text": "如果你先工作，希望你两年后还有勇气回到学校，或者明确告诉自己不需要。",
+          "claim": "工作后再读",
+          "evidence": [
+            "ev2_work_grad"
+          ],
+          "confidence": 0.5,
+          "label": "模拟视角",
+          "simulated": true
+        }
+      ]
+    }
+  ],
+  "experiments": [
+    {
+      "id": "exp2_grad_info",
+      "title": "查 10 个目标院校的报录比",
+      "action": "整理 10 个院校/方向的报录比、复试线、考试科目，做一张对比表。",
+      "cost": "3 小时",
+      "signal": "竞争强度是否在你的承受范围内",
+      "deadline": "2026-12-20",
+      "tests": [
+        "asm2_grad_roi"
+      ],
+      "icon": "📊"
+    },
+    {
+      "id": "exp2_read_paper",
+      "title": "读 3 篇材料论文并复现一个小实验",
+      "action": "选一个方向，读 3 篇论文，尝试复现一个最小实验或计算。",
+      "cost": "8 小时",
+      "signal": "你是否享受这种深度工作",
+      "deadline": "2026-12-28",
+      "tests": [
+        "asm2_interest"
+      ],
+      "icon": "📄"
+    },
+    {
+      "id": "exp2_interview_grad",
+      "title": "访谈 2 位材料研究生",
+      "action": "各聊 30 分钟：一天怎么过、最劝退的是什么、毕业去向。",
+      "cost": "2 小时",
+      "signal": "你是否愿意过这样的三年",
+      "deadline": "2026-12-24",
+      "tests": [
+        "asm2_grad_roi",
+        "asm2_interest"
+      ],
+      "icon": "🎓"
+    },
+    {
+      "id": "exp2_jd",
+      "title": "抓 30 个材料岗位 JD",
+      "action": "统计技能词频、学历要求、薪资区间，找出你的差距清单。",
+      "cost": "3 小时",
+      "signal": "本科岗位的天花板是否清晰",
+      "deadline": "2026-12-22",
+      "tests": [
+        "asm2_job_ceiling"
+      ],
+      "icon": "📋"
+    },
+    {
+      "id": "exp2_intern",
+      "title": "投 5 个暑期实习",
+      "action": "投 5 家制造/材料企业，至少拿到 1 次面试；记录面试问题。",
+      "cost": "4 小时",
+      "signal": "市场是否愿意给你机会",
+      "deadline": "2027-01-10",
+      "tests": [
+        "asm2_job_ceiling",
+        "asm2_market"
+      ],
+      "icon": "🏭"
+    },
+    {
+      "id": "exp2_interview_hr",
+      "title": "访谈 1 位制造业 HR",
+      "action": "问清楚：本科晋升路径、研发门槛、最看重的能力。",
+      "cost": "1 小时",
+      "signal": "学历与能力的真实权重",
+      "deadline": "2026-12-26",
+      "tests": [
+        "asm2_job_ceiling"
+      ],
+      "icon": "🎙️"
+    },
+    {
+      "id": "exp2_ds",
+      "title": "旁听《数据结构》2 周",
+      "action": "跟班听课，完成 2 次作业；记录调试时是享受还是消耗。",
+      "cost": "6 小时",
+      "signal": "跨考的基础是否补得动",
+      "deadline": "2026-12-21",
+      "tests": [
+        "asm2_cross_feasible"
+      ],
+      "icon": "💻"
+    },
+    {
+      "id": "exp2_project",
+      "title": "10 小时做一个数据分析小项目",
+      "action": "用公开数据做一个可展示的分析项目，写清问题、方法、结论。",
+      "cost": "10 小时",
+      "signal": "你能否独立交付一个项目",
+      "deadline": "2027-01-05",
+      "tests": [
+        "asm2_cross_feasible",
+        "asm2_interest"
+      ],
+      "icon": "🛠️"
+    },
+    {
+      "id": "exp2_interview_cs",
+      "title": "访谈 2 位跨考/转行学长",
+      "action": "问清楚：最难的科目、项目怎么找、后不后悔。",
+      "cost": "2 小时",
+      "signal": "他们的路径能否复制",
+      "deadline": "2026-12-25",
+      "tests": [
+        "asm2_cross_feasible",
+        "asm2_market"
+      ],
+      "icon": "🎧"
+    },
+    {
+      "id": "exp2_job_shadow",
+      "title": "跟岗 2 天或做一次短期实习",
+      "action": "跟着一位材料/制造岗位员工上 2 天班，记录真实工作内容。",
+      "cost": "12 小时",
+      "signal": "你是否愿意长期做这份工作",
+      "deadline": "2027-01-08",
+      "tests": [
+        "asm2_job_ceiling",
+        "asm2_market"
+      ],
+      "icon": "👷"
+    },
+    {
+      "id": "exp2_budget",
+      "title": "算清两年机会成本",
+      "action": "列出工作两年的收入、读研的学费/生活费、家庭支持与心理成本。",
+      "cost": "2 小时",
+      "signal": "经济与家庭是否撑得住",
+      "deadline": "2026-12-30",
+      "tests": [
+        "asm2_family",
+        "asm2_grad_roi"
+      ],
+      "icon": "🧾"
+    },
+    {
+      "id": "exp2_offer",
+      "title": "拿到 1 个真实 offer 再决定",
+      "action": "完整走一次投递/面试流程，拿到至少 1 个 offer 或明确反馈。",
+      "cost": "6 小时",
+      "signal": "市场对你的定价是否清晰",
+      "deadline": "2027-02-01",
+      "tests": [
+        "asm2_market",
+        "asm2_job_ceiling"
+      ],
+      "icon": "📨"
+    }
+  ]
+}

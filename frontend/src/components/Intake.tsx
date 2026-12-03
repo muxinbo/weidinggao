@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { ArrowLeft, ArrowRight, PenLine, UserRound } from 'lucide-react'
 import type { Meta, Profile } from '../types'
+import { cn } from '../lib'
 import { Stamp } from './ui'
 
 const DEFAULT: Profile = {
@@ -22,27 +23,38 @@ export default function Intake({
   loading,
 }: {
   meta: Meta | null
-  onCreate: (profile: Profile) => void
+  onCreate: (profile: Profile, scenarioId: string) => void
   onDemo: () => void
   onBack: () => void
   loading: boolean
 }) {
+  const scenarios = meta?.scenarios ?? []
+  const [scenarioId, setScenarioId] = useState(meta?.scenario_id ?? 'major_transfer')
   const [profile, setProfile] = useState<Profile>(meta?.persona ?? DEFAULT)
   const [values, setValues] = useState({ interest: 90, stability: 50, income: 60, freedom: 70, impact: 50 })
 
   const set = (key: keyof Profile, value: string) => setProfile((p) => ({ ...p, [key]: value }))
 
+  const pickScenario = (id: string) => {
+    const next = scenarios.find((s) => s.id === id)
+    setScenarioId(id)
+    if (next?.persona) setProfile(next.persona)
+  }
+
   const submit = () => {
-    onCreate({
-      ...profile,
-      values: {
-        interest: values.interest / 100,
-        stability: values.stability / 100,
-        income: values.income / 100,
-        freedom: values.freedom / 100,
-        impact: values.impact / 100,
+    onCreate(
+      {
+        ...profile,
+        values: {
+          interest: values.interest / 100,
+          stability: values.stability / 100,
+          income: values.income / 100,
+          freedom: values.freedom / 100,
+          impact: values.impact / 100,
+        },
       },
-    })
+      scenarioId,
+    )
   }
 
   return (
@@ -64,6 +76,41 @@ export default function Intake({
             你写下的不是答案，是问题的边界。越具体，后面的分支越像你的人生，而不是一份通用的职业规划报告。
           </p>
 
+          {scenarios.length > 1 && (
+            <div className="mt-7">
+              <div className="font-mono text-[10px] tracking-[0.2em] text-ink-faint">选择要排练的决策</div>
+              <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                {scenarios.map((s, i) => {
+                  const active = s.id === scenarioId
+                  return (
+                    <button
+                      key={s.id}
+                      type="button"
+                      onClick={() => pickScenario(s.id)}
+                      className={cn(
+                        'border p-3 text-left transition',
+                        active
+                          ? 'border-red/70 bg-red/10 text-paper'
+                          : 'border-paper/15 bg-white/[0.03] text-paper/75 hover:border-paper/35',
+                      )}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-mono text-[9px] tracking-[0.18em] text-red">
+                          CASE {String(i + 1).padStart(3, '0')}
+                        </span>
+                        {active && <span className="font-mono text-[9px] text-red-soft">已选中</span>}
+                      </div>
+                      <div className="mt-1.5 font-serif text-[13px] leading-snug">{s.title}</div>
+                      <div className="mt-1 font-mono text-[9px] text-paper/40">
+                        {s.option_count} 条路 · {s.evidence_count} 张证据
+                      </div>
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          )}
+
           <div className="mt-8 space-y-5">
             {[
               ['01', '你现在在哪', '专业、年级、成绩、技能——先承认约束。'],
@@ -83,7 +130,7 @@ export default function Intake({
 
           <div className="mt-8 margin-note">
             <span className="text-red">批注 · </span>
-            首个排练场景是「材料 → 计算机」。它不是标准答案，而是一个足够真实、足够有张力的样本。
+            两份可排练的档案：材料 → 计算机；考研 / 就业。它们都不是标准答案，而是足够真实、足够有张力的样本。
           </div>
         </div>
 

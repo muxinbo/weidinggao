@@ -26,6 +26,15 @@
 
 ## 2. 产品：从档案到 3D 推演，一条闭环
 
+### 2.0 两个可排练的决策
+
+《未定稿》不是一个只能转专业的单点 Demo。进入排练前，你可以选择一份档案：
+
+- **CASE 001 · 材料 → 计算机**：留在材料考研、转 CS 就业、辅修/双学位、gap 项目。
+- **CASE 002 · 考研 vs 就业**：考研·材料、就业·材料、跨考 CS、工作后再读。
+
+两个场景共用同一套决策对象、证据、剧场、退路、实验与日志引擎；它们都是“可排练的结构”，不是两份写死的报告。
+
 ### 2.1 决策驾驶舱
 
 不是聊天窗口，而是一张“人生分支图”：
@@ -209,9 +218,13 @@ flowchart TB
 | --- | --- |
 | ![cockpit](docs/screenshots/cockpit_5_1440.png) | ![custom](docs/screenshots/custom_modal.png) |
 
-| 评审速览：90 秒看懂 | AI 起稿：一句话变成假设 |
+| 两个 CASE：先选一份档案 | CASE 002：考研 vs 就业 |
 | --- | --- |
-| ![judge](docs/screenshots/judge_brief.png) | ![ai](docs/screenshots/ai_draft.png) |
+| ![cases](docs/screenshots/intake_cases.png) | ![postgrad](docs/screenshots/cockpit_postgrad.png) |
+
+| CASE 002 的 3D：四条主路 + 空白 | 评审速览：90 秒看懂 |
+| --- | --- |
+| ![space2](docs/screenshots/space_postgrad.png) | ![judge](docs/screenshots/judge_brief.png) |
 
 ## 5.2 在线体验（评审期）
 
@@ -219,6 +232,7 @@ flowchart TB
 - 示例档案：https://consistent-troubleshooting-syndrome-undefined.trycloudflare.com/?demo=1
 - 评审速览：右上角「评审速览」→ 90 秒看懂五个创新、技术底座与验证路径
 - 3D 推演：进入示例档案 → 驾驶舱 → 3D 推演
+- 第二个场景：进入排练 → 选择「CASE 002 考研 vs 就业」→ 驾驶舱 / 3D 推演（标题为“把五条路”）
 - 第五条：驾驶舱底部空白档案卡「这条路由你写」→ 写进档案 → 3D 推演里出现第 6 条虚线路径
 
 > 当前使用 Cloudflare 快速隧道，评审期有效；若链接失效，按 [docs/公网体验.md](docs/公网体验.md) 重启。长期稳定部署见 Dockerfile / render.yaml。
@@ -291,7 +305,9 @@ npm run build
 
 ---
 
-## 8. 示例场景：材料 → 计算机
+## 8. 两个示例场景
+
+### 8.1 CASE 001：材料 → 计算机
 
 - 4 条分支：材料考研 / 转 CS 就业 / 辅修双学位 / gap 项目
 - 12 条证据：转专业政策、先修课、课程负担、招聘要求、校友去向、真实案例
@@ -299,6 +315,14 @@ npm run build
 - 5 个角色：导师 / CS 招聘官 / 材料招聘官 / 父亲 / 未来的你
 - 12 个实验：每个带成本、截止日期、验证信号
 - 个性化匹配：默认画像 transfer 71；稳定型画像 stay 67
+
+### 8.2 CASE 002：考研 vs 就业
+
+- 4 条分支：考研·材料（64）/ 就业·材料（54）/ 跨考 CS（70）/ 工作后再读（60）
+- 12 条证据：考研报录比、分数线、推免趋势、材料研发岗、材料 JD、晋升路径、CS 考试科目、CS 岗位、AI 影响、实习留用、工作后读研、心理压力
+- 6 条假设：读研 ROI、本科岗位天花板、跨考可行性、家庭期待、兴趣持续性、市场周期
+- 5 个角色：导师 / 材料招聘官 / CS 招聘官 / 父母 / 未来的你
+- 12 个实验：考研信息访谈、读一篇论文、考研/就业/HR/CS 访谈、JD 抓取、实习、做项目、岗位影子、预算、offer 对比
 
 > 演示数据均标注“示例 / 公开政策”，不伪装成任何学校的实时统计。
 
@@ -339,8 +363,9 @@ npm run build
 - [x] 平行剧场 + 证据溯源 + 反事实
 - [x] 退路分支 + 实验场 + 决策日志
 - [x] 方法与边界
-- [ ] 第二个决策场景：考研 vs 就业
-- [ ] 决策质量 6 维评分
+- [x] 第二个决策场景：考研 vs 就业
+- [x] 决策质量 6 维评分
+- [x] 第五条自定义路径 + AI 起稿
 - [ ] 20 人用户测试
 - [x] 2:18 演示视频（公网链接：https://consistent-troubleshooting-syndrome-undefined.trycloudflare.com/video/weidinggao_demo.mp4）
 - [x] 公网部署（Cloudflare 快速隧道）

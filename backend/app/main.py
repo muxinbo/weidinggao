@@ -97,7 +97,7 @@ def demo(reset: bool = False) -> dict:
 @app.post("/api/decisions")
 def create_decision(body: CreateDecision) -> dict:
     profile = body.profile.model_dump() if body.profile else None
-    decision = engine.new_decision(profile)
+    decision = engine.new_decision(profile, scenario_id=body.scenario_id)
     save_decision(decision)
     return decision
 

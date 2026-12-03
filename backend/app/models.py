@@ -14,6 +14,7 @@ class Profile(BaseModel):
 
 class CreateDecision(BaseModel):
     profile: Profile | None = None
+    scenario_id: str | None = None
 
 
 class OptionRequest(BaseModel):

@@ -36,10 +36,10 @@ export const api = {
       body: JSON.stringify({ idea }),
     }),
   demo: (reset = false) => request<Decision>(`/api/demo${reset ? '?reset=true' : ''}`),
-  createDecision: (profile?: unknown) =>
+  createDecision: (profile?: unknown, scenarioId?: string) =>
     request<Decision>('/api/decisions', {
       method: 'POST',
-      body: JSON.stringify({ profile }),
+      body: JSON.stringify({ profile, scenario_id: scenarioId }),
     }),
   getDecision: (id: string) => request<Decision>(`/api/decisions/${id}`),
   addCustomOption: (id: string, payload: CustomOptionPayload) =>
