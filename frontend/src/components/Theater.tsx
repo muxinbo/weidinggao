@@ -291,7 +291,7 @@ export default function Theater({
       <div className="mt-6 flex items-start gap-2 border border-paper/10 bg-paper/[0.03] p-3 text-[11px] leading-relaxed text-paper/45">
         <ShieldQuestion className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brass-soft" />
         <p>
-          所有角色均为<strong>模拟视角</strong>，不是事实，也不代表任何真实个人。每句话要么可以追溯到证据，要么明确标注为经验/叙事判断。最终选择权在你。
+          所有角色均为<strong>模拟视角</strong>，不是事实，也不代表任何真实个人。每句话要么可以追溯到证据，要么明确标注为经验/叙事判断。如果某句话让你不舒服，可以暂停、离开或换一个角色；这不是心理治疗。最终选择权在你。
         </p>
       </div>
     </div>

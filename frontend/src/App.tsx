@@ -416,6 +416,10 @@ export default function App() {
               onExport={exportDraft}
               onSpace={() => setView('space')}
               onCustom={openCustom}
+              onCustomDecision={() => {
+                setDecisionProfile(decision.profile)
+                setDecisionOpen(true)
+              }}
               busy={busy}
             />
           )}

@@ -147,6 +147,9 @@ export function EvidenceItem({ evidence, index }: { evidence: Evidence; index: n
       </button>
       {open && (
         <div className="ml-5 mt-2 border-l border-ink/15 pl-3 text-xs leading-relaxed text-ink-soft">
+          <div className="mb-1 inline-block border border-ink/15 px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-wider text-ink/45">
+            示例 / 公开信息 / 用户输入 · 非实时
+          </div>
           <div>来源：{evidence.source}</div>
           <div>时间：{evidence.date} · 置信度 {pct(evidence.confidence)}</div>
           <div>适用范围：{evidence.scope}</div>

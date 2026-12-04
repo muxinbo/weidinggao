@@ -78,6 +78,15 @@ export default function Method({ open, onClose }: { open: boolean; onClose: () =
           </p>
         </div>
 
+        <div className="mt-4 border border-ink/15 bg-paper-2/30 p-4">
+          <p className="label-xs">说人话</p>
+          <ul className="mt-1.5 space-y-1 text-[11px] leading-relaxed text-ink-soft">
+            <li>· <strong>中等可逆</strong> = 能不能反悔；部分可以，但不是完全回得去。</li>
+            <li>· <strong>沉没成本</strong> = 已经花掉、收不回的时间/钱；它不该成为继续的理由。</li>
+            <li>· <strong>先修课</strong> = 转专业前必须补的课；不是“建议”，是门槛。</li>
+          </ul>
+        </div>
+
         <div className="mt-6 flex justify-end">
           <button onClick={onClose} className="btn-ink">
             继续排练

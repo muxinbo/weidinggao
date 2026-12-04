@@ -59,6 +59,9 @@ export default function Experiments({
           <p className="mt-3 max-w-2xl text-sm leading-7 text-paper/55">
             每个实验都对应一条假设。完成它，决策稿会更新置信度，并留下一条可回看的日志。
           </p>
+          <p className="mt-2 max-w-2xl text-xs leading-6 text-red-soft/75">
+            实验不是收藏，是这周要做的一件事。选一个，先给它一个具体时间，再去约人、查岗位或算成本。
+          </p>
         </div>
         <div className="sheet p-4">
           <div className="label-xs">实验进度</div>

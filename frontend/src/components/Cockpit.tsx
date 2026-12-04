@@ -44,6 +44,7 @@ type Props = {
   onExport: () => void;
   onSpace: () => void;
   onCustom: () => void;
+  onCustomDecision: () => void;
   busy?: boolean;
 };
 
@@ -233,11 +234,18 @@ export default function Cockpit({
   onExport,
   onSpace,
   onCustom,
+  onCustomDecision,
   busy,
 }: Props) {
   const scenario = decision.scenario;
   const state = decision.state;
   const versionLabel = decision.version?.startsWith('v') ? decision.version : `v${decision.version}`;
+  const reversibilityPlain =
+    scenario.reversibility === 'high'
+      ? '高 · 基本可以反悔'
+      : scenario.reversibility === 'low'
+        ? '低 · 很难反悔'
+        : '中等 · 部分可以反悔';
   const current = optionById(decision, selected) ?? scenario.options[0];
   const currentFit = state.fit_scores?.[current.id];
   const chosen = state.chosen_option ? optionById(decision, state.chosen_option) : undefined;
@@ -307,12 +315,33 @@ export default function Cockpit({
             </h1>
             <p className="mt-2 text-sm text-paper/55">{scenario.subtitle}</p>
 
+            <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[10px] tracking-[.12em] text-paper/35">
+              <span>01 选一条路</span>
+              <span className="text-paper/15">→</span>
+              <span>02 开庭听一个声音</span>
+              <span className="text-paper/15">→</span>
+              <span>03 做一个两周实验</span>
+            </div>
+
+            {!scenario.id.startsWith('custom_') && (
+              <button
+                onClick={onCustomDecision}
+                className="mt-2 inline-flex items-center gap-1.5 border-b border-brass/40 pb-0.5 text-[11px] text-brass-soft/85 transition hover:text-brass-soft"
+              >
+                <PenLine className="h-3.5 w-3.5" />
+                这不是我的情况？写我自己的决策
+              </button>
+            )}
+
             <div className="mt-3 flex flex-wrap gap-1.5">
               <span className="sheet px-2 py-1 font-mono text-[10px] text-ink/70 sm:px-3 sm:py-1.5 sm:text-[11px]">
                 截止 · {scenario.deadline_label}
               </span>
-              <span className="sheet px-2 py-1 font-mono text-[10px] text-ink/70 sm:px-3 sm:py-1.5 sm:text-[11px]">
-                可逆性 · {scenario.reversibility_label}
+              <span
+                title={scenario.reversibility_label}
+                className="sheet px-2 py-1 font-mono text-[10px] text-ink/70 sm:px-3 sm:py-1.5 sm:text-[11px]"
+              >
+                能不能反悔 · {reversibilityPlain}
               </span>
             </div>
 
