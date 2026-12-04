@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { motion } from 'framer-motion'
-import { ArrowLeft, ArrowRight, PenLine, UserRound } from 'lucide-react'
+import { ArrowLeft, ArrowRight, MessageCircleQuestion, PenLine, UserRound } from 'lucide-react'
 import type { Meta, Profile } from '../types'
 import { cn } from '../lib'
 import { Stamp } from './ui'
@@ -19,6 +19,7 @@ export default function Intake({
   meta,
   onCreate,
   onCustom,
+  onGuided,
   onDemo,
   onBack,
   loading,
@@ -26,6 +27,7 @@ export default function Intake({
   meta: Meta | null
   onCreate: (profile: Profile, scenarioId: string) => void
   onCustom: (profile: Profile) => void
+  onGuided: (profile: Profile) => void
   onDemo: () => void
   onBack: () => void
   loading: boolean
@@ -82,6 +84,7 @@ export default function Intake({
           </p>
 
           {scenarios.length > 1 && (
+            <>
             <div className="mt-7">
               <div className="font-mono text-[10px] tracking-[0.2em] text-ink-faint">选择要排练的决策</div>
               <div className="mt-2 grid gap-2 sm:grid-cols-2">
@@ -131,6 +134,17 @@ export default function Intake({
                 </span>
               </button>
             </div>
+            <div className="mt-2">
+              <button
+                type="button"
+                onClick={() => onGuided(composedProfile())}
+                className="inline-flex items-center gap-1.5 px-1 py-1 text-[11px] text-paper/45 transition hover:text-brass"
+              >
+                <MessageCircleQuestion className="h-3.5 w-3.5" />
+                我还没想清楚？先回答三个问题
+              </button>
+            </div>
+            </>
           )}
 
           <div className="mt-8 space-y-5">

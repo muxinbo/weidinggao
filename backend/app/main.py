@@ -122,6 +122,15 @@ async def create_custom_scenario(body: CustomScenarioRequest) -> dict:
             }
             for o in raw_options
         ]
+        if len(raw_options) == 1:
+            generated = await assist.generate_options(body.title, body.context)
+            seen = {raw_options[0]}
+            for idea in generated:
+                label = str(idea.get("label") or "").strip()
+                if label and label not in seen:
+                    ideas.append(idea)
+                    seen.add(label)
+            ideas = ideas[:4]
     else:
         ideas = await assist.generate_options(body.title, body.context)
     scenario = custom_scenario.build_custom_scenario(

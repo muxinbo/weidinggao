@@ -48,14 +48,19 @@ def build_custom_scenario(
     }
 
     ideas = [i for i in (ideas or []) if isinstance(i, dict) and i.get("label")][:4]
-    while len(ideas) < 4:
-        ideas.append(
+    if not ideas:
+        ideas = [
             {
-                "label": f"第 {len(ideas) + 1} 条路",
-                "thesis": f"先为「{title}」保留一个可验证的方向，不急着把它当成终局。",
-                "tradeoffs": ["信息仍然不足", "需要自己承担验证成本"],
-            }
-        )
+                "label": "先收集信息，再决定",
+                "thesis": f"先为「{title}」补齐最关键的一条信息，而不是现在就押注。",
+                "tradeoffs": ["会晚一点做决定", "需要主动去问/去查"],
+            },
+            {
+                "label": "先做一个小实验，再决定",
+                "thesis": f"用一个两周内能完成的小实验，验证「{title}」里最不确定的假设。",
+                "tradeoffs": ["实验结果可能不支持你", "需要付出时间与注意力"],
+            },
+        ]
 
     evidence = [
         {

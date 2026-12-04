@@ -14,6 +14,7 @@ import Journal from './components/Journal'
 import Method from './components/Method'
 import CustomPathModal from './components/CustomPathModal'
 import CustomDecisionModal from './components/CustomDecisionModal'
+import GuidedDecisionModal from './components/GuidedDecisionModal'
 import JudgeBrief from './components/JudgeBrief'
 
 const DecisionSpace = lazy(() => import('./components/DecisionSpace'))
@@ -51,6 +52,7 @@ export default function App() {
   const [customBusy, setCustomBusy] = useState(false)
   const [customError, setCustomError] = useState<string | null>(null)
   const [decisionOpen, setDecisionOpen] = useState(false)
+  const [guidedOpen, setGuidedOpen] = useState(false)
   const [decisionProfile, setDecisionProfile] = useState<Profile | null>(null)
   const bootstrapped = useRef(false)
 
@@ -154,6 +156,11 @@ export default function App() {
     setDecisionOpen(true)
   }
 
+  const openGuided = (profile: Profile) => {
+    setDecisionProfile(profile)
+    setGuidedOpen(true)
+  }
+
   const createCustomDecision = async (scenario: Scenario, values?: Record<string, number>) => {
     if (!decisionProfile) return
     setBusy(true)
@@ -166,6 +173,7 @@ export default function App() {
       setView('cockpit')
       localStorage.setItem(STORAGE_KEY, d.id)
       setDecisionOpen(false)
+      setGuidedOpen(false)
       flash('你的决策稿 v0.1 已建立')
     } catch (e) {
       const message = e instanceof Error ? e.message : '创建失败'
@@ -401,7 +409,7 @@ export default function App() {
         <div key={view}>
           {view === 'landing' && <Landing meta={meta} onStart={startIntake} onDemo={startDemo} />}
           {view === 'intake' && (
-            <Intake meta={meta} onCreate={createDecision} onCustom={openCustomDecision} onDemo={startDemo} onBack={() => setView('landing')} loading={busy} />
+            <Intake meta={meta} onCreate={createDecision} onCustom={openCustomDecision} onGuided={openGuided} onDemo={startDemo} onBack={() => setView('landing')} loading={busy} />
           )}
           {view === 'cockpit' && decision && (
             <Cockpit
@@ -494,6 +502,12 @@ export default function App() {
       <CustomDecisionModal
         open={decisionOpen}
         onClose={() => setDecisionOpen(false)}
+        onCreated={createCustomDecision}
+      />
+
+      <GuidedDecisionModal
+        open={guidedOpen}
+        onClose={() => setGuidedOpen(false)}
         onCreated={createCustomDecision}
       />
 
