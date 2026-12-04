@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
+  ArrowLeftRight,
   ArrowRight,
   BookOpen,
   Box,
@@ -222,6 +223,329 @@ function AssumptionRow({ decision, id }: { decision: Decision; id: string }) {
   );
 }
 
+function ComparisonColumn({
+  option,
+  side,
+  dimensions,
+  fit,
+  evidenceLookup,
+  onTheater,
+  onFailure,
+  onChoose,
+  busy,
+}: {
+  option: Option;
+  side: 'A' | 'B';
+  dimensions: Decision['scenario']['dimensions'];
+  fit?: number;
+  evidenceLookup: (id: string) => Evidence | undefined;
+  onTheater: (id: string) => void;
+  onFailure: (id: string) => void;
+  onChoose: (id: string) => void;
+  busy?: boolean;
+}) {
+  const timeline = option.timeline.slice(0, 4);
+  const evidence = Array.from(new Set(timeline.flatMap((node) => node.evidence)))
+    .map((id) => evidenceLookup(id))
+    .filter((item): item is Evidence => Boolean(item))
+    .slice(0, 4);
+  const fitLabel = option.id.startsWith('custom_')
+    ? '待验证'
+    : typeof fit === 'number'
+      ? `匹配 ${Math.round(fit)}%`
+      : '匹配 —';
+
+  return (
+    <article className="min-w-0 break-words border border-ink/15 bg-paper-2/35 p-4 sm:p-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Stamp tone={side === 'A' ? 'red' : 'blue'}>路线 {side}</Stamp>
+        <span className="font-mono text-[10px] tracking-wider text-ink/55">{fitLabel}</span>
+      </div>
+      <div className="mt-3 label-xs text-ink/45">{option.label}</div>
+      <h3 className="mt-1 font-serif text-2xl leading-tight text-ink">{option.short}</h3>
+
+      <p className="mt-4 border-l-2 border-red/50 pl-3 font-serif text-[15px] leading-relaxed text-ink/80">
+        “{option.thesis}”
+      </p>
+
+      <section className="mt-6">
+        <div className="label-xs text-ink/45">四年时间线</div>
+        <div className="mt-3">
+          <Timeline nodes={timeline} color={option.color} evidenceLookup={evidenceLookup} />
+        </div>
+      </section>
+
+      <section className="mt-6">
+        <div className="label-xs text-ink/45">五维代价</div>
+        <div className="mt-3">
+          <CostBars option={option} dimensions={dimensions} />
+        </div>
+      </section>
+
+      <section className="mt-6 grid gap-4 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2">
+        <div>
+          <div className="label-xs text-moss">得到 · 前三条</div>
+          <ul className="mt-2 space-y-2">
+            {option.gains.slice(0, 3).map((gain, index) => (
+              <li key={`${gain}-${index}`} className="flex gap-2 text-[12px] leading-relaxed text-ink/70">
+                <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-moss" />
+                {gain}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div>
+          <div className="label-xs text-red">放弃 · 前三条</div>
+          <ul className="mt-2 space-y-2">
+            {option.tradeoffs.slice(0, 3).map((tradeoff, index) => (
+              <li key={`${tradeoff}-${index}`} className="flex gap-2 text-[12px] leading-relaxed text-ink/70">
+                <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-red" />
+                {tradeoff}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      <section className="mt-6">
+        <div className="label-xs text-ink/45">失败后的退路 · 前两条</div>
+        <div className="mt-2 space-y-3">
+          {option.failure_modes.slice(0, 2).map((failure, index) => (
+            <div key={`${failure.trigger}-${index}`} className="border-l border-red/35 pl-3">
+              <div className="font-mono text-[9px] tracking-wider text-red/70">失败 0{index + 1}</div>
+              <p className="mt-1 text-[12px] leading-relaxed text-ink/75">{failure.trigger}</p>
+              <p className="mt-1 text-[11.5px] leading-relaxed text-ink/55">退路 · {failure.fallback}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="mt-6">
+        <div className="label-xs text-ink/45">证据脚注 · 去重后最多四条</div>
+        <div className="mt-1">
+          {evidence.length > 0 ? (
+            evidence.map((item, index) => (
+              <EvidenceItem key={item.id} evidence={item} index={index} showDetails />
+            ))
+          ) : (
+            <p className="py-2 text-[11px] text-ink/45">这条时间线还没有关联证据。</p>
+          )}
+        </div>
+      </section>
+
+      <div className="mt-6 flex flex-wrap gap-2 border-t border-ink/15 pt-4">
+        <button
+          type="button"
+          onClick={() => onTheater(option.id)}
+          className="btn-red inline-flex flex-1 items-center justify-center gap-1.5 !px-3 !py-2 text-[11px]"
+        >
+          <Gavel className="h-3.5 w-3.5" />
+          开庭
+        </button>
+        <button
+          type="button"
+          onClick={() => onFailure(option.id)}
+          className="btn-ink inline-flex flex-1 items-center justify-center gap-1.5 !px-3 !py-2 text-[11px]"
+        >
+          <CornerDownRight className="h-3.5 w-3.5" />
+          如果失败
+        </button>
+        <button
+          type="button"
+          onClick={() => onChoose(option.id)}
+          disabled={busy}
+          className="btn-ghost inline-flex flex-1 items-center justify-center gap-1.5 !px-3 !py-2 text-[11px]"
+        >
+          <Check className="h-3.5 w-3.5" />
+          选这条
+        </button>
+      </div>
+    </article>
+  );
+}
+
+function ComparisonModal({
+  decision,
+  optionA,
+  optionB,
+  evidenceLookup,
+  onSelectA,
+  onSelectB,
+  onClose,
+  onTheater,
+  onFailure,
+  onChoose,
+  busy,
+}: {
+  decision: Decision;
+  optionA: Option;
+  optionB: Option;
+  evidenceLookup: (id: string) => Evidence | undefined;
+  onSelectA: (id: string) => void;
+  onSelectB: (id: string) => void;
+  onClose: () => void;
+  onTheater: (id: string) => void;
+  onFailure: (id: string) => void;
+  onChoose: (id: string) => void;
+  busy?: boolean;
+}) {
+  useEffect(() => {
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+    document.addEventListener('keydown', closeOnEscape);
+    return () => document.removeEventListener('keydown', closeOnEscape);
+  }, [onClose]);
+
+  const timelineA = optionA.timeline.slice(0, 4);
+  const timelineB = optionB.timeline.slice(0, 4);
+  const costDifference = decision.scenario.dimensions
+    .map((dimension) => {
+      const a = optionA.costs[dimension.key] ?? 0;
+      const b = optionB.costs[dimension.key] ?? 0;
+      return { dimension, a, b, difference: Math.abs(a - b) };
+    })
+    .sort((a, b) => b.difference - a.difference)[0];
+  const divergenceIndex = Array.from({
+    length: Math.max(timelineA.length, timelineB.length),
+  }).findIndex((_, index) => {
+    const a = timelineA[index];
+    const b = timelineB[index];
+    return a?.period !== b?.period || a?.title !== b?.title;
+  });
+  const firstTriggerA = optionA.failure_modes[0]?.trigger ?? '无';
+  const firstTriggerB = optionB.failure_modes[0]?.trigger ?? '无';
+  const failureDiffers =
+    optionA.failure_modes.length !== optionB.failure_modes.length || firstTriggerA !== firstTriggerB;
+  const nodeLabel = (node: Option['timeline'][number] | undefined) =>
+    node ? `${node.period} · ${node.title}` : '无此节点';
+  const differences = [
+    {
+      title: '代价差最大的维度',
+      body: costDifference
+        ? `${costDifference.dimension.label}相差 ${pct(costDifference.difference)} · A ${pct(costDifference.a)} / B ${pct(costDifference.b)}`
+        : '没有可比较的代价维度。',
+    },
+    {
+      title: '时间线最早分岔',
+      body:
+        divergenceIndex >= 0
+          ? `第 ${divergenceIndex + 1} 个节点 · A「${nodeLabel(timelineA[divergenceIndex])}」/ B「${nodeLabel(timelineB[divergenceIndex])}」`
+          : '四年时间线的阶段与标题一致。',
+    },
+    {
+      title: '失败模式差异',
+      body: failureDiffers
+        ? `数量 A ${optionA.failure_modes.length} / B ${optionB.failure_modes.length} · 首条触发 A「${firstTriggerA}」/ B「${firstTriggerB}」`
+        : `数量均为 ${optionA.failure_modes.length}，首条触发条件一致。`,
+    },
+  ];
+  const runAndClose = (action: (id: string) => void, id: string) => {
+    onClose();
+    action(id);
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-[65] overflow-y-auto overflow-x-hidden bg-stage/85 p-3 backdrop-blur-sm sm:p-6"
+      onClick={onClose}
+    >
+      <div
+        className="sheet sheet-lg relative mx-auto my-2 w-full min-w-0 max-w-[1100px] break-words p-4 text-ink sm:my-6 sm:p-7"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="comparison-title"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="关闭方案对比"
+          className="absolute right-3 top-3 grid h-8 w-8 place-items-center border border-ink/15 text-ink/50 transition hover:border-ink/35 hover:text-ink sm:right-5 sm:top-5"
+        >
+          <X className="h-4 w-4" />
+        </button>
+
+        <div className="pr-10">
+          <Stamp>方案对比 · A/B</Stamp>
+          <h2 id="comparison-title" className="mt-4 text-balance font-serif text-3xl leading-tight sm:text-4xl">
+            把两条路，放在一张桌子上。
+          </h2>
+          <p className="mt-2 text-[13px] leading-6 text-ink/55">
+            不选边，先看代价、时间线和失败后的退路。
+          </p>
+        </div>
+
+        <div className="mt-5 grid min-w-0 gap-3 sm:grid-cols-2">
+          {([
+            ['A', optionA.id, onSelectA],
+            ['B', optionB.id, onSelectB],
+          ] as const).map(([side, value, onChange]) => (
+            <label key={side} className="min-w-0 border border-ink/15 bg-paper-2/35 p-3">
+              <span className="label-xs text-ink/45">路线 {side}</span>
+              <select
+                aria-label={`方案 ${side}`}
+                value={value}
+                onChange={(event) => onChange(event.target.value)}
+                autoFocus={side === 'A'}
+                className="mt-2 w-full min-w-0 border border-ink/20 bg-paper px-3 py-2 font-serif text-sm text-ink outline-none focus:border-red/60"
+              >
+                {decision.scenario.options.map((option) => (
+                  <option key={option.id} value={option.id}>
+                    {option.short} · {option.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ))}
+        </div>
+
+        <div className="mt-4 grid min-w-0 gap-4 md:grid-cols-2">
+          <ComparisonColumn
+            option={optionA}
+            side="A"
+            dimensions={decision.scenario.dimensions}
+            fit={decision.state.fit_scores?.[optionA.id]}
+            evidenceLookup={evidenceLookup}
+            onTheater={(id) => runAndClose(onTheater, id)}
+            onFailure={(id) => runAndClose(onFailure, id)}
+            onChoose={(id) => runAndClose(onChoose, id)}
+            busy={busy}
+          />
+          <ComparisonColumn
+            option={optionB}
+            side="B"
+            dimensions={decision.scenario.dimensions}
+            fit={decision.state.fit_scores?.[optionB.id]}
+            evidenceLookup={evidenceLookup}
+            onTheater={(id) => runAndClose(onTheater, id)}
+            onFailure={(id) => runAndClose(onFailure, id)}
+            onChoose={(id) => runAndClose(onChoose, id)}
+            busy={busy}
+          />
+        </div>
+
+        <section className="mt-5 border-t border-ink/20 pt-5">
+          <div className="flex items-center gap-2">
+            <ArrowLeftRight className="h-4 w-4 text-red" />
+            <h3 className="font-serif text-2xl">差异</h3>
+            <span className="font-mono text-[9px] tracking-wider text-ink/40">只比较档案里已有的数据</span>
+          </div>
+          <div className="mt-3 grid gap-3 md:grid-cols-3">
+            {differences.map((difference, index) => (
+              <div key={difference.title} className="min-w-0 border border-ink/15 bg-paper-2/35 p-4">
+                <div className="font-mono text-[9px] tracking-wider text-red/70">0{index + 1}</div>
+                <div className="mt-1 label-xs text-ink/55">{difference.title}</div>
+                <p className="mt-2 text-[12px] leading-relaxed text-ink/70">{difference.body}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+}
+
 export default function Cockpit({
   decision,
   selected,
@@ -273,9 +597,14 @@ export default function Cockpit({
 
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
+  const [compareOpen, setCompareOpen] = useState(false);
+  const [compareA, setCompareA] = useState(scenario.options[0]?.id ?? '');
+  const [compareB, setCompareB] = useState(scenario.options[1]?.id ?? scenario.options[0]?.id ?? '');
   const [showAllEvidence, setShowAllEvidence] = useState(false);
   const [showAllAssumptions, setShowAllAssumptions] = useState(false);
 
+  const comparisonA = optionById(decision, compareA) ?? scenario.options[0];
+  const comparisonB = optionById(decision, compareB) ?? scenario.options[1] ?? scenario.options[0];
   const optionIndex = scenario.options.findIndex((option) => option.id === current.id);
   const openBranch = (id: string) => {
     onSelect(id);
@@ -373,7 +702,7 @@ export default function Cockpit({
                   点击任意档案，翻开这条路上的时间线、代价与证据。
                 </p>
               </div>
-              <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-center gap-2 sm:gap-3">
                 <span className="label hidden text-paper/30 sm:block">RED STRING / CASE BOARD</span>
                 {extraCustomAllowed && (
                   <button
@@ -390,6 +719,14 @@ export default function Cockpit({
                 >
                   <Box className="h-3.5 w-3.5" />
                   3D 推演
+                </button>
+                <button
+                  onClick={() => setCompareOpen(true)}
+                  aria-haspopup="dialog"
+                  className="btn-ghost-dark inline-flex items-center gap-1.5 !px-3 !py-1.5 text-[11px]"
+                >
+                  <ArrowLeftRight className="h-3.5 w-3.5" />
+                  方案对比
                 </button>
                 <button
                   onClick={() => setReportOpen(true)}
@@ -807,6 +1144,22 @@ export default function Cockpit({
             </div>
           </aside>
         </div>
+      )}
+
+      {compareOpen && comparisonA && comparisonB && (
+        <ComparisonModal
+          decision={decision}
+          optionA={comparisonA}
+          optionB={comparisonB}
+          evidenceLookup={lookup}
+          onSelectA={setCompareA}
+          onSelectB={setCompareB}
+          onClose={() => setCompareOpen(false)}
+          onTheater={onTheater}
+          onFailure={onFailure}
+          onChoose={onChoose}
+          busy={busy}
+        />
       )}
 
       <ReportCard open={reportOpen} onClose={() => setReportOpen(false)} decision={decision} />

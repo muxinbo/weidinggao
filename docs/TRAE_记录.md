@@ -10,6 +10,7 @@
 | 1 | 证据完整性回归测试 | `6b11098ac512a3a2e39dc5ab` | 2026-12-03 | 新增 `backend/test_integrity.py` | PASS：options 4 / evidence 12 / assumptions 6 / experiments 12；7 项引用校验 |
 | 2 | 决策质量 6 维评分 | `6b110a4fc512a3a2e39dc5bd` | 2026-12-03 | 新增 quality() + API + Journal 质量卡 | tsc 0；selftest 通过；质量 21→50 |
 | 3 | 导出决策质量到 Markdown | `6b110c92c512a3a2e39dc5f3` | 2026-12-03 | engine.py +12、selftest.py +6 | EXPORT 3021 chars；quality export ok |
+| 4 | 方案对比（Cockpit A/B） | `6b12f444ebc21ba4fe16974b` | 2026-12-05 | Cockpit.tsx +326、ui.tsx +16/-4 | tsc 0；build 成功；桌面/375 验证通过 |
 
 ## 任务 1：证据完整性回归测试
 
@@ -37,6 +38,15 @@
 - **说明**：导出里没有「决策清晰度」章节，Agent 将质量章节放在实验清单之后；语义正确。
 - **验证**：`python backend/selftest.py` exit 0；EXPORT 3021 chars；输出 `quality export ok`；导出含 21/100、六维、声明与建议。
 - **截图**：`docs/screenshots/trae_6b110c92c512a3a2e39dc5f3.png`。
+
+## 任务 4：方案对比（Cockpit A/B）
+
+- **Session ID**：`6b12f444ebc21ba4fe16974b`
+- **提示词摘要**：在 `frontend/src/components/Cockpit.tsx` 增加「方案对比」按钮与模态；两个下拉 A/B，两列展示 short/label/fit、thesis、四年 Timeline、CostBars、gains/tradeoffs、failure_modes 与证据脚注；底部基于数据计算 3 条差异（最大代价差、最早分岔、失败模式差异）；每列可开庭/失败/选择；复用 `ui.tsx`；移动端单列；Esc 关闭；跑 `npx tsc --noEmit` 与 `npm run build`。
+- **Agent 改动**：`frontend/src/components/Cockpit.tsx` +326；`frontend/src/components/ui.tsx` +16/-4。
+- **验证**：`npx tsc --noEmit` 0 错误；`npm run build` 成功；Playwright 1440×900 模态标题「把两条路，放在一张桌子上。」、2 个下拉、差异区存在、无错误；375×812 单列、无横向溢出。
+- **截图**：`docs/screenshots/trae_6b12f444ebc21ba4fe16974b.png`（TRAE 会话与代码改动）；产品截图 `docs/screenshots/compare_modal.png`、`compare_375.png`。
+- **诚实说明**：这是核心产品功能，不是测试补丁；主体实现由 TRAE 完成，验证与文档由人复核。
 
 ## 复现方法
 

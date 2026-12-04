@@ -133,7 +133,15 @@ export function Timeline({
   )
 }
 
-export function EvidenceItem({ evidence, index }: { evidence: Evidence; index: number }) {
+export function EvidenceItem({
+  evidence,
+  index,
+  showDetails = false,
+}: {
+  evidence: Evidence
+  index: number
+  showDetails?: boolean
+}) {
   const [open, setOpen] = useState(false)
   return (
     <div className="border-b border-ink/10 py-2 last:border-0">
@@ -143,9 +151,11 @@ export function EvidenceItem({ evidence, index }: { evidence: Evidence; index: n
       >
         <span className="footnote mt-0.5">[{index + 1}]</span>
         <span className="flex-1 text-sm leading-relaxed text-ink">{evidence.claim}</span>
-        <ChevronDown className={cn('mt-1 h-3.5 w-3.5 shrink-0 text-ink-faint transition', open && 'rotate-180')} />
+        {!showDetails && (
+          <ChevronDown className={cn('mt-1 h-3.5 w-3.5 shrink-0 text-ink-faint transition', open && 'rotate-180')} />
+        )}
       </button>
-      {open && (
+      {(showDetails || open) && (
         <div className="ml-5 mt-2 border-l border-ink/15 pl-3 text-xs leading-relaxed text-ink-soft">
           <div className="mb-1 inline-block border border-ink/15 px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-wider text-ink/45">
             示例 / 公开信息 / 用户输入 · 非实时
