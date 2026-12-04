@@ -7,7 +7,7 @@ import { InkRule, Stamp } from './ui'
 type Props = {
   open: boolean
   onClose: () => void
-  onCreated: (scenario: Scenario) => void | Promise<void>
+  onCreated: (scenario: Scenario, values: Record<string, number>) => void | Promise<void>
 }
 
 const EMPTY = {
@@ -16,6 +16,7 @@ const EMPTY = {
   deadline: '',
   reversibility: 'medium' as 'low' | 'medium' | 'high',
   options: '',
+  values: { interest: 90, stability: 50, income: 60, freedom: 70, impact: 50 },
 }
 
 export default function CustomDecisionModal({ open, onClose, onCreated }: Props) {
@@ -47,14 +48,22 @@ export default function CustomDecisionModal({ open, onClose, onCreated }: Props)
         .map((line) => line.trim())
         .filter(Boolean)
         .slice(0, 4)
+      const values = {
+        interest: form.values.interest / 100,
+        stability: form.values.stability / 100,
+        income: form.values.income / 100,
+        freedom: form.values.freedom / 100,
+        impact: form.values.impact / 100,
+      }
       const result = await api.createCustomScenario({
         title: form.title.trim(),
         context: form.context.trim(),
         deadline: form.deadline.trim() || undefined,
         reversibility: form.reversibility,
         options: options.length ? options : undefined,
+        values,
       })
-      await onCreated(result.scenario)
+      await onCreated(result.scenario, values)
     } catch (e) {
       setError(e instanceof Error ? e.message : '生成失败，请重试')
     } finally {
@@ -166,6 +175,39 @@ export default function CustomDecisionModal({ open, onClose, onCreated }: Props)
               className="mt-1.5 w-full resize-none border border-ink/15 bg-paper-2/40 px-3 py-2.5 text-sm leading-6 text-ink outline-none transition placeholder:text-ink/30 focus:border-red/60"
             />
           </label>
+
+          <div className="mt-1">
+            <div className="label-xs text-ink/50">你更看重什么？（决定四条路的匹配度）</div>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              {[
+                ['interest', '兴趣'],
+                ['stability', '稳定'],
+                ['income', '收入'],
+                ['freedom', '自由度'],
+                ['impact', '影响力'],
+              ].map(([key, label]) => (
+                <label key={key} className="flex items-center gap-3">
+                  <span className="w-12 text-xs text-ink-soft">{label}</span>
+                  <input
+                    type="range"
+                    min={0}
+                    max={100}
+                    value={form.values[key as keyof typeof form.values]}
+                    onChange={(e) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        values: { ...prev.values, [key]: Number(e.target.value) },
+                      }))
+                    }
+                    className="h-1 flex-1 cursor-pointer appearance-none bg-ink/15 accent-red"
+                  />
+                  <span className="w-8 text-right font-mono text-[10px] text-ink-faint">
+                    {form.values[key as keyof typeof form.values]}
+                  </span>
+                </label>
+              ))}
+            </div>
+          </div>
         </div>
 
         <div className="mt-5 flex items-start gap-2 border border-ink/10 bg-paper-2/35 p-3">

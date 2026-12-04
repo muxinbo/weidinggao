@@ -130,6 +130,7 @@ async def create_custom_scenario(body: CustomScenarioRequest) -> dict:
         body.deadline,
         body.reversibility,
         ideas,
+        values=body.values,
     )
     return {"scenario": scenario}
 

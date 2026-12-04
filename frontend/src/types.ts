@@ -251,6 +251,7 @@ export interface CustomScenarioPayload {
   deadline?: string
   reversibility?: 'low' | 'medium' | 'high'
   options?: string[]
+  values?: { interest: number; stability: number; income: number; freedom: number; impact: number }
 }
 
 export interface Meta {

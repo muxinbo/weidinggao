@@ -78,6 +78,15 @@ export default function App() {
               setView('cockpit')
             } catch {
               localStorage.removeItem(STORAGE_KEY)
+              try {
+                const d = await api.demo()
+                setDecision(d)
+                setSelected(d.scenario.options[0].id)
+                setView('cockpit')
+                localStorage.setItem(STORAGE_KEY, d.id)
+              } catch {
+                // 连 demo 接口都失败时保持 landing，让用户手动点“看示例”
+              }
             }
           }
         }
@@ -145,12 +154,13 @@ export default function App() {
     setDecisionOpen(true)
   }
 
-  const createCustomDecision = async (scenario: Scenario) => {
+  const createCustomDecision = async (scenario: Scenario, values?: Record<string, number>) => {
     if (!decisionProfile) return
     setBusy(true)
     setError(null)
     try {
-      const d = await api.createDecision(decisionProfile, undefined, scenario)
+      const profile = values ? { ...decisionProfile, values } : decisionProfile
+      const d = await api.createDecision(profile, undefined, scenario)
       setDecision(d)
       setSelected(d.scenario.options[0].id)
       setView('cockpit')

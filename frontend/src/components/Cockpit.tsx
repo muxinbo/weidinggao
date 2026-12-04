@@ -7,6 +7,7 @@ import {
   ChevronDown,
   CornerDownRight,
   Download,
+  FileText,
   FlaskConical,
   Gavel,
   PenLine,
@@ -29,6 +30,7 @@ import {
   Stamp,
   Timeline,
 } from './ui';
+import ReportCard from './ReportCard';
 
 type Props = {
   decision: Decision;
@@ -262,6 +264,7 @@ export default function Cockpit({
   }, [current, lookup]);
 
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
   const [showAllEvidence, setShowAllEvidence] = useState(false);
   const [showAllAssumptions, setShowAllAssumptions] = useState(false);
 
@@ -358,6 +361,13 @@ export default function Cockpit({
                 >
                   <Box className="h-3.5 w-3.5" />
                   3D 推演
+                </button>
+                <button
+                  onClick={() => setReportOpen(true)}
+                  className="btn-ghost-dark inline-flex items-center gap-1.5 !px-3 !py-1.5 text-[11px]"
+                >
+                  <FileText className="h-3.5 w-3.5" />
+                  决策体检报告
                 </button>
               </div>
             </div>
@@ -769,6 +779,8 @@ export default function Cockpit({
           </aside>
         </div>
       )}
+
+      <ReportCard open={reportOpen} onClose={() => setReportOpen(false)} decision={decision} />
     </div>
   );
 }

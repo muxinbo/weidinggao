@@ -26,6 +26,7 @@ class CustomScenarioRequest(BaseModel):
     deadline: str = Field(default="", max_length=40)
     reversibility: str = Field(default="medium", pattern="^(low|medium|high)$")
     options: list[str] | None = None
+    values: dict[str, float] | None = None
 
 
 class OptionRequest(BaseModel):
