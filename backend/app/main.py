@@ -297,7 +297,10 @@ async def theater_ask_stream(decision_id: str, body: TheaterAskRequest) -> Strea
             if parsed.get("type") == "delta":
                 buf += parsed.get("text", "")
         parsed = assist._parse_json(buf) or {}
-        parsed = await assist.repair_claims(parsed, pack)
+        if assist.is_echo_answer(str(parsed.get("text", "")), str(pack.get("question", ""))):
+            parsed = {}
+        else:
+            parsed = await assist.repair_claims(parsed, pack)
         answer = assist.apply_evidence_guard(parsed, pack)
         yield f"data: {json.dumps({'type': 'final', 'answer': answer}, ensure_ascii=False)}\n\n"
 

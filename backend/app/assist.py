@@ -14,6 +14,7 @@ THEATER_SYSTEM = (
     "只输出 JSON：{role, text(不超过120字), claims(数组，必须2-3条), evidence_ids(数组), confidence(0到1)}。"
     "每一条 claim 必须能由 evidence_ids 里的证据直接支持；没有证据支撑时，role 填『未定稿』，confidence 不超过0.3，claims 为空数组。"
     "不要编造任何统计数据、个人经历或证据 ID。"
+    "禁止复述用户的问题；text 必须是角色基于证据给出的回答，不是问题本身。"
 )
 
 
@@ -220,8 +221,21 @@ def _offline_theater(pack: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def is_echo_answer(text: str, question: str) -> bool:
+    """A model answer that merely repeats the question is not an answer."""
+    t = _clip(text, 240).strip()
+    q = " ".join(str(question or "").split())
+    if not t:
+        return True
+    if not q:
+        return False
+    return q in t or (len(t) >= 6 and t in q)
+
+
 def apply_evidence_guard(data: dict[str, Any], pack: dict[str, Any]) -> dict[str, Any]:
     """Evidence guard used by both sync and streaming answer paths."""
+    if is_echo_answer(str(data.get("text", "")), str(pack.get("question", ""))):
+        data = {}
     try:
         confidence = max(0.0, min(1.0, float(data.get("confidence", 0.3))))
     except (TypeError, ValueError):
@@ -241,7 +255,8 @@ def apply_evidence_guard(data: dict[str, Any], pack: dict[str, Any]) -> dict[str
 
     return {
         "role": role,
-        "text": _clip(data.get("text", ""), 240),
+        "text": _clip(data.get("text", ""), 240)
+        or "这个问题现在还没有证据能回答。先去做一次两周实验，带着真实反馈回来改这一页。",
         "claims": claims,
         "evidence_ids": evidence_ids,
         "confidence": confidence,

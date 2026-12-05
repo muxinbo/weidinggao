@@ -35,6 +35,7 @@ export default function Theater({
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [streamText, setStreamText] = useState('')
+  const [asked, setAsked] = useState('')
 
   const counterfactual = useMemo(() => {
     const others = decision.scenario.options.filter((o) => o.id !== data.option.id)
@@ -48,6 +49,7 @@ export default function Theater({
     setLoading(true)
     setError(null)
     setStreamText('')
+    setAsked(text)
     setAnswer(null)
     let raw = ''
     try {
@@ -256,10 +258,12 @@ export default function Theater({
         {loading && (
           <div className="mt-4 border-l-2 border-red/40 bg-paper/50 p-3">
             <div className="flex items-center justify-between gap-2">
-              <span className="label-xs">{streamText ? '角色正在说话…' : '角色正在翻证据…'}</span>
+              <span className="label-xs">
+                {streamText && streamText.trim() !== asked.trim() ? '角色正在说话…' : '角色正在翻证据…'}
+              </span>
               <span className="text-[9px] uppercase tracking-[0.16em] text-ink-faint">流式 · 模拟视角</span>
             </div>
-            {streamText ? (
+            {streamText && streamText.trim() !== asked.trim() ? (
               <p className="mt-3 text-sm leading-relaxed text-ink">
                 {streamText}
                 <span className="ml-0.5 inline-block h-4 w-1 animate-pulse bg-red/70 align-middle" />
