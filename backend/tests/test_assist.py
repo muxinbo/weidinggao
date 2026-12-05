@@ -1,0 +1,60 @@
+import pytest
+
+from app import assist
+
+
+def test_offline_draft_never_claims_glm():
+    out = assist.offline_draft("我想去创业")
+    assert out["source"] == "offline"
+    assert out["confidence"] <= 0.35
+
+
+@pytest.mark.asyncio
+async def test_no_evidence_forces_downgrade(monkeypatch):
+    """The model can hallucinate, but the server-side guard must downgrade it."""
+
+    async def fake(system, user, max_tokens=600):
+        return {
+            "role": "导师",
+            "text": "量子计算很简单",
+            "claims": [],
+            "evidence_ids": ["ev_hallucinated"],
+            "confidence": 0.9,
+        }
+
+    monkeypatch.setattr(assist, "_post_json", fake)
+    pack = {"question": "量子计算？", "evidence": [{"id": "ev_real", "claim": "无关"}]}
+    out = await assist.theater_answer(pack)
+
+    assert out["role"] == "未定稿"
+    assert out["confidence"] <= 0.3
+    assert out["evidence_ids"] == []
+    assert out["claims"] == []
+    assert out["source"] == "glm"
+
+
+@pytest.mark.asyncio
+async def test_valid_evidence_keeps_role(monkeypatch):
+    async def fake(system, user, max_tokens=600):
+        return {
+            "role": "导师",
+            "text": "先做一个两周实验",
+            "claims": ["实验优于空想"],
+            "evidence_ids": ["ev_real"],
+            "confidence": 0.8,
+        }
+
+    monkeypatch.setattr(assist, "_post_json", fake)
+    pack = {"question": "怎么办？", "evidence": [{"id": "ev_real", "claim": "实验很重要"}]}
+    out = await assist.theater_answer(pack)
+    assert out["role"] == "导师"
+    assert out["evidence_ids"] == ["ev_real"]
+    assert out["confidence"] == 0.8
+
+
+@pytest.mark.asyncio
+async def test_llm_disabled_never_calls_model(monkeypatch):
+    monkeypatch.setattr(assist, "LLM_ENABLED", False)
+    out = await assist.theater_answer({"question": "？", "evidence": []})
+    assert out["source"] == "offline"
+    assert out["role"] == "未定稿"

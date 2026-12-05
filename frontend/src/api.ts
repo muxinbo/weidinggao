@@ -51,6 +51,12 @@ export const api = {
       body: JSON.stringify(payload),
     }),
   getDecision: (id: string) => request<Decision>(`/api/decisions/${id}`),
+  exportJson: (id: string) => request<Decision>(`/api/decisions/${id}/export-json`),
+  importDecision: (payload: Decision) =>
+    request<{ status: string; id: string }>('/api/decisions/import', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
   addCustomOption: (id: string, payload: CustomOptionPayload) =>
     request<Decision>(`/api/decisions/${id}/custom`, {
       method: 'POST',

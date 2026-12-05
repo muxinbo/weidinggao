@@ -33,6 +33,7 @@ const TITLES: Record<View, string> = {
 }
 
 const STORAGE_KEY = 'draft_decision_id'
+const CACHE_KEY = 'draft_decision_json'
 
 export default function App() {
   const [meta, setMeta] = useState<Meta | null>(null)
@@ -72,14 +73,26 @@ export default function App() {
           localStorage.setItem(STORAGE_KEY, d.id)
         } else {
           const saved = localStorage.getItem(STORAGE_KEY)
+          const cached = localStorage.getItem(CACHE_KEY)
           if (saved) {
             try {
-              const d = await api.getDecision(saved)
+              let d: Decision
+              try {
+                d = await api.getDecision(saved)
+              } catch {
+                // 服务器记录丢失（Render 重启 / SQLite 丢失）时，用本地完整备份恢复
+                if (!cached) throw new Error('服务器记录丢失且无本地备份')
+                const payload = JSON.parse(cached) as Decision
+                await api.importDecision(payload)
+                d = payload
+              }
               setDecision(d)
               setSelected(d.scenario.options[0].id)
               setView('cockpit')
+              localStorage.setItem(STORAGE_KEY, d.id)
             } catch {
               localStorage.removeItem(STORAGE_KEY)
+              localStorage.removeItem(CACHE_KEY)
               try {
                 const d = await api.demo()
                 setDecision(d)
@@ -103,6 +116,12 @@ export default function App() {
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'auto' })
   }, [view])
+
+  useEffect(() => {
+    if (!decision) return
+    localStorage.setItem(STORAGE_KEY, decision.id)
+    localStorage.setItem(CACHE_KEY, JSON.stringify(decision))
+  }, [decision])
 
   useEffect(() => {
     if (!toast) return
@@ -294,6 +313,7 @@ export default function App() {
     setSelected(null)
     setView('landing')
     localStorage.removeItem(STORAGE_KEY)
+    localStorage.removeItem(CACHE_KEY)
   }
 
   const navigate = (v: View) => {

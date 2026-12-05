@@ -1,11 +1,12 @@
 from collections import defaultdict
 from contextlib import asynccontextmanager
 from pathlib import Path
+import logging
 import time
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import PlainTextResponse
+from fastapi.responses import JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import assist, custom_scenario, engine
@@ -23,6 +24,10 @@ from .models import (
 )
 
 DEMO_ID = "demo_major_transfer"
+BOOT_TIME = time.time()
+
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger("draft")
 
 
 @asynccontextmanager
@@ -31,7 +36,13 @@ async def lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI(title="未定稿 Draft", version="0.1.0", lifespan=lifespan)
+app = FastAPI(title="未定稿 Draft", version="1.0.0", lifespan=lifespan)
+
+
+@app.exception_handler(Exception)
+async def unhandled_exception(request: Request, exc: Exception) -> JSONResponse:
+    logger.exception("Unhandled error on %s", request.url.path)
+    return JSONResponse(status_code=500, content={"detail": "服务器内部错误，请稍后再试"})
 
 app.add_middleware(
     CORSMiddleware,
@@ -92,7 +103,15 @@ def load_decision(decision_id: str) -> dict:
 
 @app.get("/api/health")
 def health() -> dict:
-    return {"status": "ok", "llm_enabled": LLM_ENABLED, "model": LLM_MODEL, "app": "draft"}
+    return {
+        "status": "ok",
+        "llm_enabled": LLM_ENABLED,
+        "model": LLM_MODEL,
+        "app": "draft",
+        "version": "1.0.0",
+        "uptime_seconds": int(time.time() - BOOT_TIME),
+        "storage": "sqlite",
+    }
 
 
 @app.get("/api/meta")
@@ -164,6 +183,23 @@ def create_decision(body: CreateDecision) -> dict:
     decision = engine.new_decision(profile, scenario_id=body.scenario_id, custom_scenario=body.scenario)
     save_decision(decision)
     return decision
+
+
+@app.post("/api/decisions/import")
+def import_decision(body: dict) -> dict:
+    """Restore a locally cached decision after Render/SQLite data loss."""
+    if not body.get("id") or not body.get("scenario") or not body.get("state"):
+        raise HTTPException(status_code=400, detail="invalid decision payload")
+    if not body.get("profile"):
+        raise HTTPException(status_code=400, detail="decision profile missing")
+    save_decision(body)
+    return {"status": "ok", "id": body["id"]}
+
+
+@app.get("/api/decisions/{decision_id}/export-json")
+def export_decision_json(decision_id: str) -> dict:
+    """Full decision JSON for client-side backup (localStorage / file)."""
+    return load_decision(decision_id)
 
 
 @app.get("/api/decisions/{decision_id}")
