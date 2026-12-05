@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { motion } from 'framer-motion'
-import { ArrowLeft, CheckCircle2, Download, FileText, FlaskConical, PenLine, TrendingDown, TrendingUp } from 'lucide-react'
+import { ArrowLeft, CheckCircle2, Download, FileText, FlaskConical, History, PenLine, TrendingDown, TrendingUp } from 'lucide-react'
 import { api } from '../api'
 import type { Decision, JournalEntry, LetterResponse, Quality } from '../types'
 import { assumptionById, cn, formatDate, optionById, pct } from '../lib'
 import { ConfidenceBar, Stamp } from './ui'
 import ReportCard from './ReportCard'
+import VersionReplay from './VersionReplay'
 
 const QUALITY_DIMS: { key: keyof Omit<Quality, 'overall' | 'advice'>; label: string }[] = [
   { key: 'framing', label: '问题框定' },
@@ -39,6 +40,7 @@ export default function Journal({
   const [letterBusy, setLetterBusy] = useState(false)
   const [letterError, setLetterError] = useState<string | null>(null)
   const [reportOpen, setReportOpen] = useState(false)
+  const [replayOpen, setReplayOpen] = useState(false)
 
   const writeLetter = async () => {
     setLetterBusy(true)
@@ -78,6 +80,10 @@ export default function Journal({
           <button onClick={() => setReportOpen(true)} className="btn-ghost-dark shrink-0 text-xs">
             <FileText className="h-3.5 w-3.5" />
             决策体检报告
+          </button>
+          <button onClick={() => setReplayOpen(true)} className="btn-ghost-dark shrink-0 text-xs">
+            <History className="h-3.5 w-3.5" />
+            版本回放
           </button>
           <button onClick={onExport} className="btn-ghost-dark shrink-0 text-xs">
             <Download className="h-3.5 w-3.5" />
@@ -269,6 +275,7 @@ export default function Journal({
         </aside>
       </div>
       <ReportCard open={reportOpen} onClose={() => setReportOpen(false)} decision={decision} />
+      <VersionReplay open={replayOpen} onClose={() => setReplayOpen(false)} decision={decision} />
     </div>
   )
 }
