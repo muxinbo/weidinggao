@@ -284,12 +284,7 @@ async def theater_ask_stream(decision_id: str, body: TheaterAskRequest) -> Strea
         "evidence": evidence[:12],
         "question": body.question,
     }
-    system = (
-        "你是决策剧场里的一个角色。严格依据给定 evidence 回答。"
-        "只输出 JSON：{role,text,claims,evidence_ids,confidence}。"
-        "text 不超过120字；没有证据支撑时 role 填『未定稿』，confidence≤0.3。"
-        "不要输出 markdown，不要编造证据。"
-    )
+    system = assist.THEATER_SYSTEM
 
     async def generate():
         buf = ""
@@ -301,8 +296,9 @@ async def theater_ask_stream(decision_id: str, body: TheaterAskRequest) -> Strea
                 continue
             if parsed.get("type") == "delta":
                 buf += parsed.get("text", "")
-        parsed = assist._parse_json(buf)
-        answer = assist.apply_evidence_guard(parsed or {}, pack)
+        parsed = assist._parse_json(buf) or {}
+        parsed = await assist.repair_claims(parsed, pack)
+        answer = assist.apply_evidence_guard(parsed, pack)
         yield f"data: {json.dumps({'type': 'final', 'answer': answer}, ensure_ascii=False)}\n\n"
 
     return StreamingResponse(generate(), media_type="text/event-stream")

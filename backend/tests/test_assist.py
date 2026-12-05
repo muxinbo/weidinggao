@@ -10,6 +10,25 @@ def test_offline_draft_never_claims_glm():
 
 
 @pytest.mark.asyncio
+async def test_repair_claims_recovers_without_relaxing_guard(monkeypatch):
+    async def fake(system, user, max_tokens=300):
+        return {"claims": ["材料本科直接做研发很难"]}
+
+    monkeypatch.setattr(assist, "_post_json", fake)
+    data = {
+        "role": "导师",
+        "text": "材料本科直接做研发很难。",
+        "claims": [],
+        "evidence_ids": ["ev_real"],
+        "confidence": 0.8,
+    }
+    pack = {"evidence": [{"id": "ev_real", "claim": "材料本科直接做研发很难"}]}
+    out = await assist.repair_claims(data, pack)
+    assert out["claims"] == ["材料本科直接做研发很难"]
+    assert out["confidence"] <= 0.65
+
+
+@pytest.mark.asyncio
 async def test_no_evidence_forces_downgrade(monkeypatch):
     """The model can hallucinate, but the server-side guard must downgrade it."""
 

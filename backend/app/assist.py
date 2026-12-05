@@ -9,6 +9,14 @@ import httpx
 from .config import GLM_API_KEY, GLM_BASE_URL, GLM_MODEL, LLM_ENABLED, LLM_TIMEOUT
 
 
+THEATER_SYSTEM = (
+    "你是决策剧场里的一个角色。严格依据给定 evidence 回答用户问题。"
+    "只输出 JSON：{role, text(不超过120字), claims(数组，必须2-3条), evidence_ids(数组), confidence(0到1)}。"
+    "每一条 claim 必须能由 evidence_ids 里的证据直接支持；没有证据支撑时，role 填『未定稿』，confidence 不超过0.3，claims 为空数组。"
+    "不要编造任何统计数据、个人经历或证据 ID。"
+)
+
+
 TEMPLATES: list[tuple[tuple[str, ...], dict[str, str]]] = [
     (
         ("工作", "就业", "实习", "求职", "上班", "打工"),
@@ -242,16 +250,54 @@ def apply_evidence_guard(data: dict[str, Any], pack: dict[str, Any]) -> dict[str
     }
 
 
+async def repair_claims(data: dict[str, Any], pack: dict[str, Any]) -> dict[str, Any]:
+    """One cheap repair pass when the model found evidence but forgot claims.
+
+    This does not relax the guard: if the repair still cannot produce
+    evidence-backed claims, the normal downgrade applies.
+    """
+    if not LLM_ENABLED or data.get("claims"):
+        return data
+    evidence_ids = [str(x) for x in data.get("evidence_ids", []) if isinstance(x, (str, int))]
+    if not evidence_ids:
+        return data
+    evidence = pack.get("evidence") or []
+    compact = [
+        {"id": e.get("id"), "claim": e.get("claim", ""), "source": e.get("source", "")}
+        for e in evidence[:12]
+        if e.get("id")
+    ]
+    if not compact:
+        return data
+    system = (
+        "你是证据校验器。只输出 JSON：{\"claims\": [\"...\"]}。"
+        "每条 claim 必须能由给定 evidence 的 claim 直接支持；不要新增事实；"
+        "如果证据不足以形成 1 条可核验主张，返回 {\"claims\": []}。"
+    )
+    user = json.dumps(
+        {"answer": data.get("text", ""), "evidence": compact},
+        ensure_ascii=False,
+    )
+    repaired = await _post_json(system, user, max_tokens=300)
+    claims = [
+        str(x).strip()
+        for x in (repaired or {}).get("claims", [])
+        if isinstance(x, (str, int)) and str(x).strip()
+    ][:3]
+    if not claims:
+        return data
+    try:
+        confidence = min(float(data.get("confidence", 0.5)), 0.65)
+    except (TypeError, ValueError):
+        confidence = 0.5
+    return {**data, "claims": claims, "confidence": confidence}
+
+
 async def theater_answer(pack: dict[str, Any]) -> dict[str, Any]:
     if not LLM_ENABLED:
         return _offline_theater(pack)
 
-    system = (
-        "你是决策剧场里的一个角色。严格依据给定 evidence 回答用户问题。"
-        "只输出 JSON：{role, text(不超过120字), claims(数组), evidence_ids(数组), confidence(0到1)}。"
-        "没有证据支撑时，role 填『未定稿』，confidence 不超过0.3，并建议用户去做实验。"
-        "不要编造任何统计数据或个人经历。"
-    )
+    system = THEATER_SYSTEM
     compact = [
         {"id": e.get("id"), "claim": e.get("claim", ""), "source": e.get("source", "")}
         for e in (pack.get("evidence") or [])[:12]
@@ -265,6 +311,7 @@ async def theater_answer(pack: dict[str, Any]) -> dict[str, Any]:
             "note": "模型调用失败，已降级。",
         }
 
+    data = await repair_claims(data, pack)
     return apply_evidence_guard(data, pack)
 
 

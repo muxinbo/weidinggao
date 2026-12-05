@@ -285,7 +285,11 @@ export default function Theater({
         {answer && !loading && (
           <div className="mt-4 border-l-2 border-red/50 bg-paper/60 p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="label-xs">{answer.role} · 回答</span>
+              <span className="label-xs">
+                {answer.claims.length === 0 && answer.evidence_ids.length > 0
+                  ? '证据已找到 · 未形成可核验主张'
+                  : `${answer.role} · 回答`}
+              </span>
               <span className="text-[9px] uppercase tracking-[0.16em] text-ink-faint">
                 {answer.source === 'glm' ? '模型生成' : '离线降级'} · 模拟视角
               </span>
@@ -321,6 +325,11 @@ export default function Theater({
             {answer.evidence_ids.length === 0 && (
               <p className="mt-2 text-[10px] leading-relaxed text-ink-faint">
                 这条回答没有证据支撑，已由服务端强制降级为「未定稿」视角、置信度 ≤ 30%。
+              </p>
+            )}
+            {answer.evidence_ids.length > 0 && answer.claims.length === 0 && (
+              <p className="mt-2 text-[10px] leading-relaxed text-ink-faint">
+                证据已找到，但模型没有形成可核验主张。下面只展示证据原文，不替它补话；置信度因此被压到 30% 以下。
               </p>
             )}
             {answer.note && <p className="mt-2 text-[10px] leading-relaxed text-ink/40">{answer.note}</p>}
