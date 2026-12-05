@@ -6,6 +6,16 @@ import type { Decision, TheaterAnswer, TheaterResponse } from '../types'
 import { cn, evidenceById, pct } from '../lib'
 import { Stamp } from './ui'
 
+function partialJsonText(raw: string): string {
+  const match = raw.match(/"text"\s*:\s*"((?:\\.|[^"\\])*)"/)
+  if (!match) return ''
+  try {
+    return JSON.parse(`"${match[1]}"`)
+  } catch {
+    return ''
+  }
+}
+
 export default function Theater({
   decision,
   data,
@@ -24,6 +34,7 @@ export default function Theater({
   const [expanded, setExpanded] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [streamText, setStreamText] = useState('')
 
   const counterfactual = useMemo(() => {
     const others = decision.scenario.options.filter((o) => o.id !== data.option.id)
@@ -36,18 +47,38 @@ export default function Theater({
     if (!text || loading) return
     setLoading(true)
     setError(null)
+    setStreamText('')
+    setAnswer(null)
+    let raw = ''
     try {
-      const result = await api.theaterAsk(decision.id, data.option.id, text)
-      setAnswer(result)
-      setQuestion('')
-    } catch (e) {
-      setError(
-        '生成失败：' +
-          (e instanceof Error ? e.message : '请求失败') +
-          '。可以点已有台词看证据，或稍后重试。',
+      await api.theaterAskStream(
+        decision.id,
+        data.option.id,
+        text,
+        (delta) => {
+          raw += delta
+          setStreamText(partialJsonText(raw))
+        },
+        (final) => {
+          setAnswer(final)
+          setQuestion('')
+          setStreamText('')
+        },
       )
+    } catch (streamError) {
+      // SSE is the fast path; if the stream/network fails, fall back to the
+      // existing synchronous endpoint so the user still gets an answer.
+      try {
+        const result = await api.theaterAsk(decision.id, data.option.id, text)
+        setAnswer(result)
+        setQuestion('')
+      } catch (e) {
+        const detail = e instanceof Error ? e.message : streamError instanceof Error ? streamError.message : '请求失败'
+        setError(`生成失败：${detail}。可以点已有台词看证据，或稍后重试。`)
+      }
     } finally {
       setLoading(false)
+      setStreamText('')
     }
   }
 
@@ -225,11 +256,20 @@ export default function Theater({
         {loading && (
           <div className="mt-4 border-l-2 border-red/40 bg-paper/50 p-3">
             <div className="flex items-center justify-between gap-2">
-              <span className="label-xs">角色正在翻证据…</span>
-              <span className="text-[9px] uppercase tracking-[0.16em] text-ink-faint">模拟视角</span>
+              <span className="label-xs">{streamText ? '角色正在说话…' : '角色正在翻证据…'}</span>
+              <span className="text-[9px] uppercase tracking-[0.16em] text-ink-faint">流式 · 模拟视角</span>
             </div>
-            <div className="mt-3 h-2.5 w-3/4 animate-pulse bg-ink/10" />
-            <div className="mt-2 h-2.5 w-1/2 animate-pulse bg-ink/10" />
+            {streamText ? (
+              <p className="mt-3 text-sm leading-relaxed text-ink">
+                {streamText}
+                <span className="ml-0.5 inline-block h-4 w-1 animate-pulse bg-red/70 align-middle" />
+              </p>
+            ) : (
+              <>
+                <div className="mt-3 h-2.5 w-3/4 animate-pulse bg-ink/10" />
+                <div className="mt-2 h-2.5 w-1/2 animate-pulse bg-ink/10" />
+              </>
+            )}
           </div>
         )}
 

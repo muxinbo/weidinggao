@@ -1,15 +1,16 @@
 from collections import defaultdict
 from contextlib import asynccontextmanager
 from pathlib import Path
+import json
 import logging
 import time
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse, PlainTextResponse
+from fastapi.responses import JSONResponse, PlainTextResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import assist, custom_scenario, engine
+from . import assist, custom_scenario, engine, stream as llm_stream
 from .config import LLM_ENABLED, LLM_MODEL, STATIC_DIR
 from .db import dumps, get_conn, init_db, loads
 from .models import (
@@ -251,6 +252,60 @@ async def theater_ask(decision_id: str, body: TheaterAskRequest) -> dict:
         "question": body.question,
     }
     return await assist.theater_answer(pack)
+
+
+@app.post("/api/decisions/{decision_id}/theater/ask-stream")
+async def theater_ask_stream(decision_id: str, body: TheaterAskRequest) -> StreamingResponse:
+    _rate_limit(f"ask-stream:{decision_id}", limit=12, window=60)
+    decision = load_decision(decision_id)
+    try:
+        theater = engine.theater(decision, body.option_id)
+    except ValueError:
+        raise HTTPException(status_code=404, detail="option not found")
+    save_decision(decision)
+
+    evidence = []
+    for stakeholder in theater["stakeholders"]:
+        for statement in stakeholder.get("statements", []):
+            for item in statement.get("evidence_detail", []) or []:
+                if item.get("id") not in {e.get("id") for e in evidence}:
+                    evidence.append(item)
+    pack = {
+        "option": theater["option"]["label"],
+        "thesis": theater["option"].get("thesis", ""),
+        "stakeholders": [
+            {
+                "role": s.get("role"),
+                "stance": s.get("stance"),
+                "statements": [st.get("text") for st in s.get("statements", [])][:3],
+            }
+            for s in theater["stakeholders"]
+        ],
+        "evidence": evidence[:12],
+        "question": body.question,
+    }
+    system = (
+        "你是决策剧场里的一个角色。严格依据给定 evidence 回答。"
+        "只输出 JSON：{role,text,claims,evidence_ids,confidence}。"
+        "text 不超过120字；没有证据支撑时 role 填『未定稿』，confidence≤0.3。"
+        "不要输出 markdown，不要编造证据。"
+    )
+
+    async def generate():
+        buf = ""
+        async for chunk in llm_stream.stream_theater_answer(system, json.dumps(pack, ensure_ascii=False)):
+            yield f"data: {chunk}\n\n"
+            try:
+                parsed = json.loads(chunk)
+            except json.JSONDecodeError:
+                continue
+            if parsed.get("type") == "delta":
+                buf += parsed.get("text", "")
+        parsed = assist._parse_json(buf)
+        answer = assist.apply_evidence_guard(parsed or {}, pack)
+        yield f"data: {json.dumps({'type': 'final', 'answer': answer}, ensure_ascii=False)}\n\n"
+
+    return StreamingResponse(generate(), media_type="text/event-stream")
 
 
 @app.post("/api/decisions/{decision_id}/failure")

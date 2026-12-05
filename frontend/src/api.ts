@@ -72,6 +72,37 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ option_id: optionId, question }),
     }),
+  theaterAskStream: async (
+    id: string,
+    optionId: string,
+    question: string,
+    onDelta: (text: string) => void,
+    onFinal: (answer: TheaterAnswer) => void,
+  ): Promise<void> => {
+    const res = await fetch(`${BASE}/api/decisions/${id}/theater/ask-stream`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ option_id: optionId, question }),
+    })
+    if (!res.ok || !res.body) throw new Error(`${res.status}`)
+    const reader = res.body.getReader()
+    const decoder = new TextDecoder()
+    let buffer = ''
+    while (true) {
+      const { done, value } = await reader.read()
+      if (done) break
+      buffer += decoder.decode(value, { stream: true })
+      const lines = buffer.split('\n\n')
+      buffer = lines.pop() || ''
+      for (const line of lines) {
+        if (!line.startsWith('data: ')) continue
+        const msg = JSON.parse(line.slice(6))
+        if (msg.type === 'delta') onDelta(msg.text)
+        if (msg.type === 'final') onFinal(msg.answer)
+        if (msg.type === 'error') throw new Error(msg.detail)
+      }
+    }
+  },
   explain: (id: string) =>
     request<LetterResponse>(`/api/decisions/${id}/explain`, {
       method: 'POST',

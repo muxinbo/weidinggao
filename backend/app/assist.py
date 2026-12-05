@@ -212,6 +212,36 @@ def _offline_theater(pack: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def apply_evidence_guard(data: dict[str, Any], pack: dict[str, Any]) -> dict[str, Any]:
+    """Evidence guard used by both sync and streaming answer paths."""
+    try:
+        confidence = max(0.0, min(1.0, float(data.get("confidence", 0.3))))
+    except (TypeError, ValueError):
+        confidence = 0.3
+    claims = [str(x) for x in data.get("claims", []) if isinstance(x, (str, int))][:5]
+    evidence_ids = [str(x) for x in data.get("evidence_ids", []) if isinstance(x, (str, int))][:5]
+    role = _clip(data.get("role", "未定稿"), 24) or "未定稿"
+
+    allowed_ids = {str(e.get("id")) for e in (pack.get("evidence") or []) if e.get("id")}
+    evidence_ids = [i for i in evidence_ids if i in allowed_ids]
+    if not evidence_ids or not claims:
+        role = "未定稿"
+        confidence = min(confidence, 0.3)
+        claims = []
+    else:
+        confidence = min(confidence, 0.9)
+
+    return {
+        "role": role,
+        "text": _clip(data.get("text", ""), 240),
+        "claims": claims,
+        "evidence_ids": evidence_ids,
+        "confidence": confidence,
+        "source": "glm",
+        "note": f"由 {GLM_MODEL} 依据证据包生成；证据约束由服务端强制校验。",
+    }
+
+
 async def theater_answer(pack: dict[str, Any]) -> dict[str, Any]:
     if not LLM_ENABLED:
         return _offline_theater(pack)
@@ -235,33 +265,7 @@ async def theater_answer(pack: dict[str, Any]) -> dict[str, Any]:
             "note": "模型调用失败，已降级。",
         }
 
-    try:
-        confidence = max(0.0, min(1.0, float(data.get("confidence", 0.3))))
-    except (TypeError, ValueError):
-        confidence = 0.3
-    claims = [str(x) for x in data.get("claims", []) if isinstance(x, (str, int))][:5]
-    evidence_ids = [str(x) for x in data.get("evidence_ids", []) if isinstance(x, (str, int))][:5]
-    role = _clip(data.get("role", "未定稿"), 24) or "未定稿"
-
-    # 硬约束：模型可以生成，但不能绕过证据规则
-    allowed_ids = {str(e.get("id")) for e in (pack.get("evidence") or []) if e.get("id")}
-    evidence_ids = [i for i in evidence_ids if i in allowed_ids]
-    if not evidence_ids or not claims:
-        role = "未定稿"
-        confidence = min(confidence, 0.3)
-        claims = []
-    else:
-        confidence = min(confidence, 0.9)
-
-    return {
-        "role": role,
-        "text": _clip(data.get("text", ""), 240),
-        "claims": claims,
-        "evidence_ids": evidence_ids,
-        "confidence": confidence,
-        "source": "glm",
-        "note": f"由 {GLM_MODEL} 依据证据包生成；证据约束由服务端强制校验。",
-    }
+    return apply_evidence_guard(data, pack)
 
 
 def _offline_options(title: str, context: str) -> list[dict[str, Any]]:
