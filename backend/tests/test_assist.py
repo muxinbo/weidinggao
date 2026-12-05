@@ -3,6 +3,12 @@ import pytest
 from app import assist
 
 
+@pytest.fixture(autouse=True)
+def _llm_enabled_for_unit_tests(monkeypatch):
+    # CI has no .env; unit tests explicitly provide the enabled state.
+    monkeypatch.setattr(assist, "LLM_ENABLED", True)
+
+
 def test_offline_draft_never_claims_glm():
     out = assist.offline_draft("我想去创业")
     assert out["source"] == "offline"
