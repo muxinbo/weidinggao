@@ -174,3 +174,34 @@ def test_new_decision_uses_requested_scenario():
     d = engine.new_decision(engine.demo_profile(), scenario_id="postgrad_job")
     assert d["scenario"]["id"] == "postgrad_job"
     assert d["scenario"]["title"] == "要不要先考研，还是直接就业？"
+
+
+def test_hash_chain_is_valid_after_new_decision():
+    d = _decision()
+    r = engine.verify_chain(d)
+    assert r["valid"] is True
+    assert r["revisions"] == 1
+
+
+def test_hash_chain_grows_after_experiment():
+    d = _decision()
+    exp = d["scenario"]["experiments"][0]
+    d = engine.complete_experiment(d, exp["id"], "confirmed")
+    r = engine.verify_chain(d)
+    assert r["valid"] is True
+    assert r["revisions"] == 2
+
+
+def test_hash_chain_detects_tampering():
+    d = _decision()
+    d["state"]["assumptions"][0]["confidence"] = 0.99
+    r = engine.verify_chain(d)
+    assert r["valid"] is False
+    assert "mismatch" in r["reason"]
+
+
+def test_hash_chain_detects_broken_prev():
+    d = _decision()
+    d["state"]["hash_chain"][0]["prev"] = "tampered"
+    r = engine.verify_chain(d)
+    assert r["valid"] is False

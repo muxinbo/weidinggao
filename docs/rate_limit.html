@@ -1,0 +1,20 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>
+body{margin:0;background:#0c0c0c;color:#d6d6d6;font:16px/1.8 Consolas,monospace;padding:28px}
+h1{font:600 22px/1.3 "Microsoft YaHei",sans-serif;color:#fff;margin:0 0 18px}
+pre{margin:0;white-space:pre-wrap}
+.g{color:#7ee787}.y{color:#f2cc60}.r{color:#ff7b72}
+</style></head><body>
+<h1>Rate limit · measured, not claimed</h1>
+<pre><span class="y">POST /api/scenarios/custom  (limit 6 / 60s)</span>
+custom scenario codes: <span class="g">[200, 200, 200, 200, 200, 200,</span> <span class="r">429, 429, 429]</span>
+first 429 at request: <span class="r">7</span>
+
+<span class="y">POST /api/assist/path  (limit 20 / 60s)</span>
+pytest: <span class="g">test_assist_path_rate_limit</span>
+assert 429 in codes
+assert codes.index(429) >= 20
+<span class="g">PASS</span>
+
+<span class="y">All tests: 34 passed · limit state is in-process and reset per test.</span></pre>
+</body></html>

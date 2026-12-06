@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { X, Play, Pause, History, FlaskConical, CheckCircle2, PenLine, TrendingUp, TrendingDown } from 'lucide-react'
-import type { Decision, JournalEntry } from '../types'
+import { X, Play, Pause, History, FlaskConical, CheckCircle2, PenLine, TrendingUp, TrendingDown, ShieldCheck, ShieldAlert } from 'lucide-react'
+import type { Decision, JournalEntry, VerifyResponse } from '../types'
+import { api } from '../api'
 import { assumptionById, cn, formatDate, optionById, pct } from '../lib'
 import { ConfidenceBar, InkRule, SectionTitle, Stamp } from './ui'
 
@@ -63,6 +64,7 @@ export default function VersionReplay({ open, onClose, decision }: Props) {
   const [aIdx, setAIdx] = useState(0)
   const [bIdx, setBIdx] = useState(0)
   const [playing, setPlaying] = useState(false)
+  const [verify, setVerify] = useState<VerifyResponse | null>(null)
   const intervalRef = useRef<number | null>(null)
 
   // 当 open 变化时重置
@@ -74,6 +76,24 @@ export default function VersionReplay({ open, onClose, decision }: Props) {
       setPlaying(false)
     }
   }, [open, journal.length])
+
+  // Verify the tamper-evident revision chain when the modal opens.
+  useEffect(() => {
+    if (!open) return
+    let alive = true
+    setVerify(null)
+    api
+      .verifyDecision(decision.id)
+      .then((r) => {
+        if (alive) setVerify(r)
+      })
+      .catch(() => {
+        if (alive) setVerify(null)
+      })
+    return () => {
+      alive = false
+    }
+  }, [open, decision.id])
 
   // Esc 关闭
   useEffect(() => {
@@ -232,6 +252,24 @@ export default function VersionReplay({ open, onClose, decision }: Props) {
               <p className="mt-1 text-sm leading-relaxed text-ink-soft">
                 不是日志列表，是每一次修订的前后对照。
               </p>
+              {verify && (
+                <div className="mt-3">
+                  {verify.reason === 'no chain' ? (
+                    <span className="chip text-ink-faint">旧版稿子 · 无哈希链</span>
+                  ) : (
+                    <span className={`chip ${verify.valid ? 'text-moss' : 'text-red'}`}>
+                      {verify.valid ? (
+                        <ShieldCheck className="h-3 w-3" />
+                      ) : (
+                        <ShieldAlert className="h-3 w-3" />
+                      )}
+                      {verify.valid
+                        ? `完整性已验证 · ${verify.revisions} 次修订`
+                        : `完整性异常${verify.reason ? ' · ' + verify.reason : ''}`}
+                    </span>
+                  )}
+                </div>
+              )}
             </div>
             <button
               onClick={onClose}

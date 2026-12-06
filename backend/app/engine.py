@@ -1,4 +1,5 @@
 import copy
+import hashlib
 import json
 import uuid
 from datetime import datetime, timezone
@@ -16,6 +17,62 @@ DEFAULT_SCENARIO_ID = "major_transfer"
 
 def now_iso() -> str:
     return datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds")
+
+
+def _snapshot(decision: dict[str, Any]) -> dict[str, Any]:
+    """Structured snapshot of one revision; no timestamps, so hashes are reproducible."""
+    state = decision["state"]
+    return {
+        "version": decision.get("version", ""),
+        "fit_scores": dict(state.get("fit_scores", {})),
+        "chosen": state.get("chosen_option"),
+        "confidence": {
+            a["id"]: round(float(a.get("confidence", 0)), 4)
+            for a in state.get("assumptions", [])
+        },
+        "journal_len": len(state.get("journal", [])),
+    }
+
+
+def append_hash(decision: dict[str, Any]) -> dict[str, Any]:
+    """Append a tamper-evident revision node after every decision mutation."""
+    state = decision["state"]
+    chain = state.setdefault("hash_chain", [])
+    prev = chain[-1]["hash"] if chain else "genesis"
+    snap = _snapshot(decision)
+    raw = json.dumps({**snap, "prev": prev}, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    node = {
+        "hash": hashlib.sha256(raw.encode("utf-8")).hexdigest()[:16],
+        "prev": prev,
+        "version": decision.get("version", ""),
+        "snapshot": snap,
+    }
+    chain.append(node)
+    return decision
+
+
+def verify_chain(decision: dict[str, Any]) -> dict[str, Any]:
+    """Recompute every node and compare the latest snapshot with current state."""
+    chain = decision["state"].get("hash_chain", [])
+    if not chain:
+        return {"valid": False, "revisions": 0, "reason": "no chain"}
+    prev = "genesis"
+    for i, node in enumerate(chain):
+        if node.get("prev") != prev:
+            return {"valid": False, "revisions": len(chain), "reason": f"prev mismatch at {i}"}
+        raw = json.dumps(
+            {**node.get("snapshot", {}), "prev": prev},
+            ensure_ascii=False,
+            sort_keys=True,
+            separators=(",", ":"),
+        )
+        expected = hashlib.sha256(raw.encode("utf-8")).hexdigest()[:16]
+        if expected != node.get("hash"):
+            return {"valid": False, "revisions": len(chain), "reason": f"hash mismatch at {i}"}
+        prev = node["hash"]
+    if chain[-1].get("snapshot") != _snapshot(decision):
+        return {"valid": False, "revisions": len(chain), "reason": "state mismatch with latest snapshot"}
+    return {"valid": True, "revisions": len(chain), "chain": chain}
 
 
 def load_scenario(path: Path) -> dict[str, Any]:
@@ -221,7 +278,7 @@ def new_decision(
             "created_at": now,
         }
     )
-    return decision
+    return append_hash(decision)
 
 
 def _option(decision: dict[str, Any], option_id: str) -> dict[str, Any] | None:
@@ -355,7 +412,7 @@ def complete_experiment(
     decision["state"]["journal"].append(entry)
     decision["state"]["clarity"] = clarity(decision)
     decision["state"]["quality"] = quality(decision)
-    return decision
+    return append_hash(decision)
 
 
 def choose(decision: dict[str, Any], option_id: str) -> dict[str, Any]:
@@ -377,7 +434,7 @@ def choose(decision: dict[str, Any], option_id: str) -> dict[str, Any]:
     )
     decision["state"]["clarity"] = clarity(decision)
     decision["state"]["quality"] = quality(decision)
-    return decision
+    return append_hash(decision)
 
 
 def _bump_version(version: str) -> str:
@@ -565,7 +622,7 @@ def add_custom_option(
     )
     state["clarity"] = clarity(decision)
     state["quality"] = quality(decision)
-    return decision
+    return append_hash(decision)
 
 
 def export_markdown(decision: dict[str, Any]) -> str:

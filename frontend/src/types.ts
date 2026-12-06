@@ -114,6 +114,20 @@ export interface Experiment {
   }
 }
 
+export interface HashNode {
+  hash: string
+  prev: string
+  version: string
+  snapshot?: Record<string, unknown>
+}
+
+export interface VerifyResponse {
+  valid: boolean
+  revisions: number
+  reason?: string
+  chain?: HashNode[]
+}
+
 export interface JournalEntry {
   id: string
   kind: string
@@ -173,6 +187,7 @@ export interface DecisionState {
   fit_scores?: Record<string, number>
   clarity?: Clarity
   quality?: Quality
+  hash_chain?: HashNode[]
 }
 
 export interface Scenario {

@@ -10,6 +10,7 @@ import type {
   Scenario,
   TheaterAnswer,
   TheaterResponse,
+  VerifyResponse,
 } from './types'
 
 const BASE = ''
@@ -52,6 +53,7 @@ export const api = {
     }),
   getDecision: (id: string) => request<Decision>(`/api/decisions/${id}`),
   exportJson: (id: string) => request<Decision>(`/api/decisions/${id}/export-json`),
+  verifyDecision: (id: string) => request<VerifyResponse>(`/api/decisions/${id}/verify`),
   importDecision: (payload: Decision) =>
     request<{ status: string; id: string }>('/api/decisions/import', {
       method: 'POST',

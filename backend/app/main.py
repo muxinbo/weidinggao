@@ -203,6 +203,12 @@ def export_decision_json(decision_id: str) -> dict:
     return load_decision(decision_id)
 
 
+@app.get("/api/decisions/{decision_id}/verify")
+def verify_decision(decision_id: str) -> dict:
+    """Recompute the revision hash chain and return a tamper-evidence verdict."""
+    return engine.verify_chain(load_decision(decision_id))
+
+
 @app.get("/api/decisions/{decision_id}")
 def get_decision(decision_id: str) -> dict:
     decision = load_decision(decision_id)
